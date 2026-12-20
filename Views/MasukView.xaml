@@ -1,0 +1,120 @@
+<UserControl x:Class="GRANDEX.Views.MasukView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="clr-namespace:GRANDEX.Controls"
+             xmlns:vm="clr-namespace:GRANDEX.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1194" d:DesignHeight="820"
+             d:DataContext="{d:DesignInstance Type=vm:MasukViewModel}"
+             Background="{StaticResource SurfaceSunken}" Loaded="OnLoaded">
+    <UserControl.Resources>
+        <!-- Kotak abu-abu yang bergaris hijau saat isinya sedang diketik. -->
+        <Style x:Key="Kotak" TargetType="Border">
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Background" Value="{StaticResource SurfaceSunken}" />
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource BrandInk}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Teks.Caption}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextTitle}" />
+            <Setter Property="Margin" Value="0,16,0,8" />
+        </Style>
+    </UserControl.Resources>
+
+    <Border Width="440" MaxHeight="720" Margin="20" Padding="28" CornerRadius="16" VerticalAlignment="Center"
+            Background="{StaticResource SurfaceCard}" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Teks.Angka}" FontSize="26" LineHeight="32"
+                       Foreground="{StaticResource Brand}" Text="GRANDEX" />
+
+            <TextBlock DockPanel.Dock="Bottom" Margin="0,16,0,0" TextWrapping="Wrap" Style="{StaticResource Teks.Caption}"
+                       Foreground="{StaticResource TextDanger}" Text="{Binding Pesan}" AutomationProperties.LiveSetting="Assertive"
+                       Visibility="{Binding AdaPesan, Converter={StaticResource BoolKeVisibility}}" />
+
+            <Grid>
+                <!-- ===== Akun ===== -->
+                <StackPanel Visibility="{Binding IsAkun, Converter={StaticResource BoolKeVisibility}}">
+                    <TextBlock Style="{StaticResource Teks.Angka}" FontSize="26" LineHeight="32" Margin="0,10" Text="Masuk dulu, ya" />
+                    <TextBlock Style="{StaticResource Teks.Body}" TextWrapping="Wrap" Text="Pakai akun kasir yang dibuat admin." />
+
+                    <TextBlock Style="{StaticResource Label}" Text="Username" />
+                    <Border Style="{StaticResource Kotak}">
+                        <DockPanel>
+                            <ui:Ikon Margin="0,0,10,0" Data="{StaticResource Ikon.Pengguna}" Foreground="{StaticResource IconMuted}" />
+                            <TextBox x:Name="KotakUsername" Style="{StaticResource Input.Polos}"
+                                     Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Username" />
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource Label}" Text="Sandi" />
+                    <Border Style="{StaticResource Kotak}">
+                        <DockPanel>
+                            <ui:Ikon Margin="0,0,10,0" Data="{StaticResource Ikon.Gembok}" Foreground="{StaticResource IconMuted}" />
+                            <PasswordBox x:Name="KotakSandi" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center"
+                                         FontSize="15" Foreground="{StaticResource TextTitle}" SelectionBrush="{StaticResource Brand}"
+                                         FocusVisualStyle="{x:Null}" PasswordChanged="OnSandiBerubah" AutomationProperties.Name="Sandi">
+                                <PasswordBox.Template>
+                                    <ControlTemplate TargetType="PasswordBox">
+                                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"
+                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                                    </ControlTemplate>
+                                </PasswordBox.Template>
+                            </PasswordBox>
+                        </DockPanel>
+                    </Border>
+
+                    <Button Style="{StaticResource Tombol.Utama}" Margin="0,24,0,0" IsDefault="True"
+                            Content="{Binding LabelMasuk}" Command="{Binding MasukCommand}" />
+                </StackPanel>
+
+                <!-- ===== Pilih wewenang / ruang ===== -->
+                <DockPanel Visibility="{Binding IsPilih, Converter={StaticResource BoolKeVisibility}}" IsEnabled="{Binding BisaMemilih}">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Teks.Angka}" FontSize="20" LineHeight="24" Margin="0,16,0,8"
+                               TextWrapping="Wrap" Text="{Binding JudulPilihan}" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Teks.Body}" Margin="0,0,0,12" TextWrapping="Wrap" Text="{Binding KeteranganPilihan}" />
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource Tombol.Tersier}" Margin="0,20,0,0"
+                            Content="Ganti akun" Command="{Binding KembaliCommand}" />
+                    <ScrollViewer Style="{StaticResource Scroll}">
+                        <ItemsControl ItemsSource="{Binding Pilihan}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:PilihanMasuk}">
+                                    <Button Cursor="Hand" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Judul}"
+                                            Command="{Binding DataContext.PilihCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Latar" Padding="8,14" Background="{StaticResource SurfaceCard}"
+                                                        BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1">
+                                                    <DockPanel>
+                                                        <ui:Ikon DockPanel.Dock="Right" Data="{StaticResource Ikon.Panah}" Foreground="{StaticResource IconMuted}" />
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource Teks.Kuat}" TextTrimming="CharacterEllipsis" Text="{Binding Judul}" />
+                                                            <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,2,0,0" Text="{Binding Keterangan}" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Latar" Property="Background" Value="{StaticResource SurfaceStack}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,454 @@
+<UserControl x:Class="GRANDEX.Views.KasirView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="clr-namespace:GRANDEX.Controls"
+             xmlns:vm="clr-namespace:GRANDEX.ViewModels"
+             xmlns:views="clr-namespace:GRANDEX.Views"
+             mc:Ignorable="d" d:DesignWidth="1194" d:DesignHeight="820"
+             d:DataContext="{d:DesignInstance Type=vm:KasirViewModel}"
+             Background="{StaticResource SurfaceCard}"
+             Loaded="OnLoaded" SizeChanged="OnSizeChanged" PreviewMouseLeftButtonUp="OnMouseUp">
+    <Grid x:Name="Isi">
+        <Grid.ColumnDefinitions>
+            <!-- Kiri dan kanan sama lebar: tangan kiri mengatur keranjang, tangan kanan menekan keypad dan bayar. -->
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="1.1*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ============ Kolom 1 · keranjang ============ -->
+        <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Padding="20,16,20,12" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1">
+                    <StackPanel>
+                        <DockPanel Margin="0,-4,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" ui:Ramah.Ikon="{StaticResource Ikon.Keluar}"
+                                    Command="{Binding KeluarCommand}" AutomationProperties.Name="Keluar akun"
+                                    ToolTip="Keluar akun (kosongkan keranjang dulu)" ToolTipService.ShowOnDisabled="True" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" ui:Ramah.Ikon="{StaticResource Ikon.Pengaturan}"
+                                    Command="{Binding BukaPengaturanCommand}" AutomationProperties.Name="Pengaturan" ToolTip="Pengaturan PPN dan printer" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" ui:Ramah.Ikon="{StaticResource Ikon.Riwayat}"
+                                    Command="{Binding Riwayat.BukaCommand}" AutomationProperties.Name="Riwayat penjualan" ToolTip="Riwayat penjualan" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Teks.Kuat}" TextTrimming="CharacterEllipsis" Text="{Binding NamaKasir}" />
+                                <TextBlock Style="{StaticResource Teks.Caption}" TextTrimming="CharacterEllipsis" Text="{Binding NamaRuang}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" Text="{Binding Nota}" />
+                            <TextBlock Style="{StaticResource Teks.Kuat}" Text="Keranjang" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource Chip}" Content="Umum" Command="{Binding PakaiHargaUmumCommand}"
+                                    ui:Ramah.Terpilih="{Binding HargaUmum}" />
+                            <Button Style="{StaticResource Chip}" Content="Langganan" Command="{Binding PakaiHargaLanggananCommand}"
+                                    ui:Ramah.Terpilih="{Binding HargaLangganan}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border DockPanel.Dock="Bottom" Padding="20,12,20,16" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding SubtotalLabel}" />
+                            <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="Subtotal" />
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding PpnLabel}" />
+                            <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="{Binding PpnJudul}" />
+                        </DockPanel>
+                        <Border Padding="0,6,0,0" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Angka}" FontSize="34" LineHeight="42" Text="{Binding TotalLabel}" />
+                                <TextBlock Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="Total" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer Style="{StaticResource Scroll}" Background="{StaticResource SurfaceSunken}">
+                    <Grid Margin="16,12,16,16" VerticalAlignment="Top">
+                        <Border Padding="18" CornerRadius="16" Background="{StaticResource SurfaceCard}"
+                                Visibility="{Binding Kosong, Converter={StaticResource BoolKeVisibility}}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Teks.Kuat}" Text="Belum ada barang" />
+                                <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="Ketuk barang di daftar tengah, lalu ketik jumlahnya langsung di kolom jumlah." />
+                            </StackPanel>
+                        </Border>
+
+                        <ItemsControl ItemsSource="{Binding Baris}" Focusable="False" SizeChanged="OnKeranjangSizeChanged">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:BarisKeranjangViewModel}">
+                                    <Border x:Name="Kotak" Padding="14,12" Background="{StaticResource SurfaceCard}"
+                                            BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1">
+                                        <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick" Command="{Binding PilihCommand}" />
+                                        </Border.InputBindings>
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource Teks.Kuat}" TextWrapping="Wrap" Text="{Binding Nama}" />
+                                                    <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,2,0,0" Text="{Binding HargaLabel}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Teks.Uang}" Margin="8,0" Text="{Binding SubtotalLabel}" />
+                                                <Button Grid.Column="2" Style="{StaticResource TombolIkon.Polos}" VerticalAlignment="Top" Margin="0,-8,-8,0"
+                                                        ui:Ramah.Ikon="{StaticResource Ikon.Silang}" Command="{Binding HapusCommand}"
+                                                        AutomationProperties.Name="Hapus baris" ToolTip="Hapus baris" />
+                                            </Grid>
+
+                                            <ItemsControl ItemsSource="{Binding PilihanSatuan}" Focusable="False" Margin="0,8,0,-6"
+                                                          Visibility="{Binding TampilSatuan, Converter={StaticResource BoolKeVisibility}}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:PilihanSatuanViewModel}">
+                                                        <Button Style="{StaticResource Chip}" Margin="0,0,6,6" Content="{Binding Label}"
+                                                                Command="{Binding PilihCommand}" ui:Ramah.Terpilih="{Binding Terpilih}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <Button Style="{StaticResource TombolIkon.Garis}" ui:Ramah.Ikon="{StaticResource Ikon.Kurang}"
+                                                        Command="{Binding KurangiCommand}" AutomationProperties.Name="Kurangi" />
+                                                <TextBox Style="{StaticResource Input.Jumlah}" Margin="8,0"
+                                                         Text="{Binding JumlahTeks, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.Name="{Binding LabelJumlah}"
+                                                         PreviewMouseLeftButtonDown="OnJumlahMouseDown"
+                                                         GotKeyboardFocus="OnJumlahFokus" LostKeyboardFocus="OnJumlahLepasFokus" />
+                                                <TextBlock Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" Text="{Binding NamaSatuan}" />
+                                                <Button Style="{StaticResource TombolIkon.Tint}" Margin="8,0,0,0" ui:Ramah.Ikon="{StaticResource Ikon.Tambah}"
+                                                        Command="{Binding TambahCommand}" IsEnabled="{Binding BisaTambah}" AutomationProperties.Name="Tambah" />
+                                            </StackPanel>
+
+                                            <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,8,0,0" Foreground="{StaticResource TextDanger}"
+                                                       Text="{Binding BatasLabel}" Visibility="{Binding BatasTercapai, Converter={StaticResource BoolKeVisibility}}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Terpilih}" Value="True">
+                                            <Setter TargetName="Kotak" Property="Background" Value="{StaticResource BrandTintSoft}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ============ Kolom 2 · daftar barang ============ -->
+        <DockPanel Grid.Column="1">
+            <Border DockPanel.Dock="Top" Padding="20,14,20,12" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Margin="10,0,0,0" Style="{StaticResource TombolIkon.Garis}" ui:Ramah.Ikon="{StaticResource Ikon.Barcode}"
+                                ui:Ramah.Terpilih="{Binding ModeFokus}" Command="{Binding GantiModeFokusCommand}" Click="OnPerluFokus"
+                                AutomationProperties.Name="{Binding LabelTombolFokus}" ToolTip="{Binding LabelTombolFokus}" />
+                        <Border Height="52" Padding="14,0" CornerRadius="12" BorderThickness="1.5" Background="{StaticResource SurfaceCard}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ModeFokus}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource Brand}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <DockPanel>
+                                <ui:Ikon Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <ui:Ikon.Style>
+                                        <Style TargetType="ui:Ikon" BasedOn="{StaticResource {x:Type ui:Ikon}}">
+                                            <Setter Property="Data" Value="{StaticResource Ikon.Cari}" />
+                                            <Setter Property="Foreground" Value="{StaticResource IconMuted}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ModeFokus}" Value="True">
+                                                    <Setter Property="Data" Value="{StaticResource Ikon.Barcode}" />
+                                                    <Setter Property="Foreground" Value="{StaticResource Brand}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:Ikon.Style>
+                                </ui:Ikon>
+                                <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Teks.Caption}"
+                                           Foreground="{StaticResource BrandInk}" Text="Enter untuk tambah"
+                                           Visibility="{Binding ModeFokus, Converter={StaticResource BoolKeVisibility}}" />
+                                <Grid>
+                                    <TextBlock VerticalAlignment="Center" IsHitTestVisible="False" Text="{Binding PetunjukCari}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Teks.Body}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Cari}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <!-- Margin -2: TextBox WPF punya jarak dalam 2px di kiri-kanan teks. -->
+                                    <TextBox x:Name="KotakCari" Margin="-2,0" Style="{StaticResource Input.Polos}"
+                                             Text="{Binding Cari, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{Binding PetunjukCari}" LostKeyboardFocus="OnCariLepasFokus">
+                                        <TextBox.InputBindings>
+                                            <KeyBinding Key="Enter" Command="{Binding ScanCommand}" />
+                                        </TextBox.InputBindings>
+                                    </TextBox>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </DockPanel>
+
+                    <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="12"
+                            Visibility="{Binding AdaPesanScan, Converter={StaticResource BoolKeVisibility}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource DangerTint}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ScanBerhasil}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource BrandTintSoft}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <ui:Ikon Margin="0,0,8,0">
+                                <ui:Ikon.Style>
+                                    <Style TargetType="ui:Ikon" BasedOn="{StaticResource {x:Type ui:Ikon}}">
+                                        <Setter Property="Data" Value="{StaticResource Ikon.Peringatan}" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextDanger}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ScanBerhasil}" Value="True">
+                                                <Setter Property="Data" Value="{StaticResource Ikon.Centang}" />
+                                                <Setter Property="Foreground" Value="{StaticResource Brand}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:Ikon.Style>
+                            </ui:Ikon>
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource Teks.Caption}"
+                                       Foreground="{StaticResource TextTitle}" Text="{Binding PesanScan}" AutomationProperties.LiveSetting="Polite" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <TextBlock DockPanel.Dock="Top" Margin="20,18" Style="{StaticResource Teks.Body}" Text="Memuat barang…"
+                       Visibility="{Binding MuatCommand.IsRunning, Converter={StaticResource BoolKeVisibility}}" />
+            <StackPanel DockPanel.Dock="Top" Margin="20,18"
+                        Visibility="{Binding AdaGalatDaftar, Converter={StaticResource BoolKeVisibility}}">
+                <TextBlock Style="{StaticResource Teks.Kuat}" Text="Daftar barang belum bisa dimuat" />
+                <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,6,0,12" TextWrapping="Wrap" Text="{Binding GalatDaftar}" />
+                <Button Style="{StaticResource Chip}" HorizontalAlignment="Left" Content="Coba lagi" Command="{Binding MuatCommand}" />
+            </StackPanel>
+
+            <ItemsControl ItemsSource="{Binding ProdukTampil}" Focusable="False" VirtualizingPanel.ScrollUnit="Pixel">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer Style="{StaticResource Scroll}" CanContentScroll="True">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ProdukItemViewModel}">
+                        <Button Height="64" Command="{Binding TambahCommand}" IsEnabled="{Binding Tersedia}" Cursor="Hand"
+                                AutomationProperties.Name="{Binding Nama}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Latar" Padding="20,0" Background="{StaticResource SurfaceCard}"
+                                            BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1">
+                                        <DockPanel VerticalAlignment="Center">
+                                            <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource Teks.Body}" FontWeight="SemiBold" Text="{Binding HargaLabel}" />
+                                            <TextBlock Style="{StaticResource Teks.Kuat}" TextTrimming="CharacterEllipsis" Text="{Binding Nama}" />
+                                        </DockPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Latar" Property="Background" Value="{StaticResource SurfaceStack}" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="Latar" Property="Opacity" Value="0.45" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DockPanel>
+
+        <!-- ============ Kolom 3 · keypad & bayar ============ -->
+        <Border Grid.Column="2" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1,0,0,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Padding="20,16,20,12" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Teks.Caption}" FontWeight="SemiBold" Text="{Binding JudulPad}" />
+                        <TextBlock Style="{StaticResource Teks.Kuat}" Margin="0,8" TextTrimming="CharacterEllipsis" Text="{Binding KonteksPad}" />
+                        <Border Height="60" Padding="16,0" CornerRadius="12" Background="{StaticResource SurfaceSunken}">
+                            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding NilaiPad}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Teks.Angka}">
+                                        <Setter Property="FontSize" Value="34" />
+                                        <Setter Property="LineHeight" Value="42" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PadKurang}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource TextDanger}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <DockPanel Margin="0,8,0,0" Visibility="{Binding IsBayar, Converter={StaticResource BoolKeVisibility}}">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding KembaliLabel}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Teks.Uang}">
+                                        <Setter Property="FontSize" Value="22" />
+                                        <Setter Property="LineHeight" Value="28" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PadKurang}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource TextDanger}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="{Binding KembaliJudul}" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border DockPanel.Dock="Bottom" Padding="20,12,20,16" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,0,0,10" Foreground="{StaticResource TextDanger}" TextWrapping="Wrap"
+                                   Text="{Binding GalatBayar}" AutomationProperties.LiveSetting="Assertive"
+                                   Visibility="{Binding AdaGalatBayar, Converter={StaticResource BoolKeVisibility}}" />
+                        <Button Style="{StaticResource Tombol.Utama}" Height="96" FontSize="22" ui:Ramah.Radius="48"
+                                Content="{Binding BayarLabel}" Command="{Binding BayarCommand}"
+                                Visibility="{Binding IsJual, Converter={StaticResource BoolKeVisibility}}" />
+                        <StackPanel Visibility="{Binding IsBayar, Converter={StaticResource BoolKeVisibility}}">
+                            <Button Style="{StaticResource Tombol.Utama}" Height="96" FontSize="22" ui:Ramah.Radius="48"
+                                    Content="{Binding SelesaiLabel}" Command="{Binding SelesaiCommand}" />
+                            <Button Style="{StaticResource Tombol.Tersier}" Margin="0,8,0,0" Content="Kembali ke keranjang" Command="{Binding BatalBayarCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="20,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <!-- Keypad menempel di bawah, dekat jempol kanan: tombolnya mengisi ruang yang ada sampai 96px. -->
+                        <RowDefinition Height="1000*" MaxHeight="414" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12" Visibility="{Binding IsBayar, Converter={StaticResource BoolKeVisibility}}">
+                        <Button Style="{StaticResource Chip}" ui:Ramah.Ikon="{StaticResource Ikon.Uang}" Content="Tunai"
+                                Command="{Binding PilihTunaiCommand}" ui:Ramah.Terpilih="{Binding IsTunai}" />
+                        <Button Style="{StaticResource Chip}" ui:Ramah.Ikon="{StaticResource Ikon.Qris}" Content="QRIS"
+                                Command="{Binding PilihQrisCommand}" ui:Ramah.Terpilih="{Binding IsQris}" />
+                    </StackPanel>
+
+                    <ItemsControl Grid.Row="2" ItemsSource="{Binding PilihanUang}" Focusable="False" Margin="0,0,-8,4"
+                                  Visibility="{Binding IsTunaiBayar, Converter={StaticResource BoolKeVisibility}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:UangCepat}">
+                                <Button Style="{StaticResource Chip}" Padding="12,0" Margin="0,0,8,8" Content="{Binding Label}" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.PilihUangCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ItemsControl Grid.Row="3" ItemsSource="{Binding Tombol}" Focusable="False" Margin="-5"
+                                  Visibility="{Binding TampilPad, Converter={StaticResource BoolKeVisibility}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="3" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource Tombol.Keypad}" Margin="5" Content="{Binding}" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.TekanCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Grid.Row="3" VerticalAlignment="Top" Padding="16" CornerRadius="16" Background="{StaticResource PayTint}"
+                            Visibility="{Binding IsQrisBayar, Converter={StaticResource BoolKeVisibility}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Teks.Kuat}" Text="Tunjukkan QRIS ke pembeli" />
+                            <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding QrisLabel}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- ============ Pembayaran diterima ============ -->
+        <Border Grid.ColumnSpan="3" Background="{StaticResource SurfaceScrim}" KeyboardNavigation.TabNavigation="Cycle"
+                Visibility="{Binding IsSukses, Converter={StaticResource BoolKeVisibility}}" IsVisibleChanged="OnSuksesTampil">
+            <Border Width="460" Padding="28" CornerRadius="16" Background="{StaticResource SurfaceCard}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <Border Width="56" Height="56" CornerRadius="28" HorizontalAlignment="Left" Background="{StaticResource BrandTint}">
+                        <ui:Ikon Width="28" Height="28" Data="{StaticResource Ikon.Centang}" Foreground="{StaticResource Brand}" />
+                    </Border>
+                    <TextBlock Style="{StaticResource Teks.Angka}" FontSize="20" LineHeight="24" Margin="0,16,0,6" Text="Pembayaran diterima" />
+                    <TextBlock Style="{StaticResource Teks.Body}" Text="{Binding RingkasanSukses}" />
+                    <Border Margin="0,16" Padding="16" CornerRadius="16" Background="{StaticResource BrandTintSoft}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,0,0,4" Text="Kembalian" />
+                            <TextBlock Style="{StaticResource Teks.Angka}" FontSize="34" LineHeight="40" Foreground="{StaticResource BrandInk}" Text="{Binding KembaliLabel}" />
+                        </StackPanel>
+                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="TombolCetak" Style="{StaticResource Tombol.Utama}" ui:Ramah.Ikon="{StaticResource Ikon.Printer}"
+                                Content="Cetak struk" Command="{Binding CetakStrukCommand}" />
+                        <Button Grid.Column="2" Style="{StaticResource Tombol.Sekunder}" Content="Transaksi baru"
+                                Command="{Binding TransaksiBaruCommand}" Click="OnPerluFokus" />
+                    </Grid>
+                    <DockPanel Margin="0,16,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Chip}" Margin="12,0,0,0" Content="Ganti printer" Command="{Binding BukaPengaturanCommand}" />
+                        <TextBlock Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PrinterLabel}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <views:RiwayatView Grid.ColumnSpan="3" DataContext="{Binding Riwayat}" IsVisibleChanged="OnLapisanTampil"
+                           Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
+        <views:PengaturanView Grid.ColumnSpan="3" DataContext="{Binding Pengaturan}" IsVisibleChanged="OnLapisanTampil"
+                              Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
+    </Grid>
+</UserControl>

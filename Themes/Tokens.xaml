@@ -1,0 +1,58 @@
+<!-- Token Ramah Design System yang dipakai aplikasi. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <FontFamily x:Key="Font">pack://application:,,,/GRANDEX;component/Assets/Fonts/#Poppins</FontFamily>
+
+    <!-- Merek -->
+    <SolidColorBrush x:Key="Brand" Color="#008A0C" />
+    <SolidColorBrush x:Key="BrandInk" Color="#006B09" />
+    <SolidColorBrush x:Key="BrandPress" Color="#00530A" />
+    <SolidColorBrush x:Key="BrandTint" Color="#E1F3E2" />
+    <SolidColorBrush x:Key="BrandTintSoft" Color="#F1FAF2" />
+    <SolidColorBrush x:Key="PayTint" Color="#EBF7FD" />
+    <SolidColorBrush x:Key="DangerTint" Color="#FDECEC" />
+
+    <!-- Permukaan -->
+    <SolidColorBrush x:Key="SurfaceCard" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SurfaceStack" Color="#FAFAFA" />
+    <SolidColorBrush x:Key="SurfaceSunken" Color="#F5F5F5" />
+    <SolidColorBrush x:Key="SurfaceScrim" Color="#7A103352" />
+
+    <!-- Teks, garis, ikon -->
+    <SolidColorBrush x:Key="TextTitle" Color="#2B2B2B" />
+    <SolidColorBrush x:Key="TextBody" Color="#6A6A6A" />
+    <SolidColorBrush x:Key="TextDanger" Color="#D01E1E" />
+    <SolidColorBrush x:Key="BorderHairline" Color="#EBEBEB" />
+    <SolidColorBrush x:Key="BorderStrong" Color="#DCDCDC" />
+    <SolidColorBrush x:Key="IconDefault" Color="#103352" />
+    <SolidColorBrush x:Key="IconMuted" Color="#9B9B9B" />
+
+    <!-- Tipografi -->
+    <Style x:Key="Teks.Body" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Font}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="LineHeight" Value="22" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="Foreground" Value="{StaticResource TextBody}" />
+    </Style>
+    <Style x:Key="Teks.Kuat" TargetType="TextBlock" BasedOn="{StaticResource Teks.Body}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextTitle}" />
+    </Style>
+    <Style x:Key="Teks.Caption" TargetType="TextBlock" BasedOn="{StaticResource Teks.Body}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="18" />
+    </Style>
+    <!-- Uang yang dibaca sekilas: subtotal, PPN, jumlah per barang, kembalian. -->
+    <Style x:Key="Teks.Uang" TargetType="TextBlock" BasedOn="{StaticResource Teks.Kuat}">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="LineHeight" Value="24" />
+    </Style>
+    <Style x:Key="Teks.Angka" TargetType="TextBlock" BasedOn="{StaticResource Teks.Body}">
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="LineHeight" Value="34" />
+        <Setter Property="Foreground" Value="{StaticResource TextTitle}" />
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,310 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="clr-namespace:GRANDEX.Controls">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Tokens.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style TargetType="ui:Ikon">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:Ikon">
+                    <Viewbox>
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{TemplateBinding Data}" Stroke="{TemplateBinding Foreground}" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="FokusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="14" RadiusY="14" Stroke="{StaticResource BrandInk}" StrokeThickness="1.5" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Tombol ===== -->
+    <Style x:Key="Tombol.Dasar" TargetType="Button">
+        <Setter Property="FontFamily" Value="{StaticResource Font}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Padding" Value="24,0" />
+        <Setter Property="ui:Ramah.Radius" Value="26" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FokusVisual}" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
+                            CornerRadius="{TemplateBinding ui:Ramah.Radius}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ui:Ikon x:Name="Ikon" Data="{TemplateBinding ui:Ramah.Ikon}" Margin="0,0,8,0"
+                                     Foreground="{TemplateBinding Foreground}" />
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ui:Ramah.Ikon" Value="{x:Null}">
+                            <Setter TargetName="Ikon" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="RenderTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleX="0.98" ScaleY="0.98" />
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Tombol.Utama" TargetType="Button" BasedOn="{StaticResource Tombol.Dasar}">
+        <Setter Property="Background" Value="{StaticResource Brand}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="White" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource BrandPress}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Tombol.Sekunder" TargetType="Button" BasedOn="{StaticResource Tombol.Dasar}">
+        <Setter Property="BorderBrush" Value="{StaticResource Brand}" />
+        <Setter Property="Foreground" Value="{StaticResource BrandInk}" />
+        <Style.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource BrandTint}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Tombol.Tersier" TargetType="Button" BasedOn="{StaticResource Tombol.Dasar}">
+        <Setter Property="Height" Value="48" />
+        <Setter Property="ui:Ramah.Radius" Value="24" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+        <Setter Property="Foreground" Value="{StaticResource TextTitle}" />
+        <Style.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource SurfaceSunken}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Tombol.Keypad" TargetType="Button" BasedOn="{StaticResource Tombol.Dasar}">
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ui:Ramah.Radius" Value="16" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+        <Setter Property="Background" Value="{StaticResource SurfaceCard}" />
+        <Setter Property="Foreground" Value="{StaticResource TextTitle}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource SurfaceStack}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource SurfaceSunken}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource Tombol.Dasar}">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="ui:Ramah.Radius" Value="22" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Background" Value="{StaticResource SurfaceCard}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+        <Setter Property="Foreground" Value="{StaticResource TextTitle}" />
+        <Style.Triggers>
+            <Trigger Property="ui:Ramah.Terpilih" Value="True">
+                <Setter Property="Background" Value="{StaticResource BrandTintSoft}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Brand}" />
+                <Setter Property="Foreground" Value="{StaticResource BrandInk}" />
+                <Setter Property="AutomationProperties.ItemStatus" Value="Terpilih" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ===== Tombol ikon bulat 48px: batas sentuh minimum (tap-min) di design system ===== -->
+    <Style x:Key="TombolIkon.Polos" TargetType="Button" BasedOn="{StaticResource Tombol.Dasar}">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Foreground" Value="{StaticResource IconDefault}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="24">
+                        <ui:Ikon Data="{TemplateBinding ui:Ramah.Ikon}" Width="22" Height="22"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Opacity" Value="0.92" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="TombolIkon.Garis" TargetType="Button" BasedOn="{StaticResource TombolIkon.Polos}">
+        <Setter Property="Background" Value="{StaticResource SurfaceCard}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Style.Triggers>
+            <Trigger Property="ui:Ramah.Terpilih" Value="True">
+                <Setter Property="Background" Value="{StaticResource Brand}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="White" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="TombolIkon.Tint" TargetType="Button" BasedOn="{StaticResource TombolIkon.Polos}">
+        <Setter Property="Background" Value="{StaticResource BrandTint}" />
+        <Setter Property="Foreground" Value="{StaticResource BrandInk}" />
+    </Style>
+
+    <!-- ===== Kolom teks tanpa bingkai bawaan Windows ===== -->
+    <!-- ===== Saklar nyala/mati: gambar 44x26 di area sentuh 56x44 ===== -->
+    <Style x:Key="Saklar" TargetType="ToggleButton">
+        <Setter Property="Width" Value="56" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FokusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Jalur" Width="44" Height="26" CornerRadius="13" Background="{StaticResource IconMuted}">
+                            <Ellipse x:Name="Bulatan" Width="20" Height="20" Margin="3" HorizontalAlignment="Left" Fill="{StaticResource SurfaceCard}" />
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Jalur" Property="Background" Value="{StaticResource Brand}" />
+                            <Setter TargetName="Bulatan" Property="HorizontalAlignment" Value="Right" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Jalur" Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Input.Polos" TargetType="TextBox">
+        <Setter Property="FontFamily" Value="{StaticResource Font}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{StaticResource TextTitle}" />
+        <Setter Property="CaretBrush" Value="{StaticResource TextTitle}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource Brand}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding ui:Ramah.Radius}">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Input.Jumlah" TargetType="TextBox" BasedOn="{StaticResource Input.Polos}">
+        <Setter Property="Width" Value="76" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="MaxLength" Value="4" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="Background" Value="{StaticResource SurfaceCard}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="ui:Ramah.Radius" Value="12" />
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource BrandInk}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ===== Scrollbar tipis yang menumpang di atas isi ===== -->
+    <Style x:Key="Scroll.Bar" TargetType="ScrollBar">
+        <Setter Property="Width" Value="10" />
+        <Setter Property="MinWidth" Value="10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Track.Thumb>
+                            <Thumb>
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent">
+                                            <Border Margin="2" CornerRadius="3" Background="{StaticResource IconMuted}" Opacity="0.6" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track.Thumb>
+                    </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Scroll" TargetType="ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="PanningMode" Value="VerticalOnly" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid Background="{TemplateBinding Background}">
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                                CanContentScroll="{TemplateBinding CanContentScroll}" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar" Style="{StaticResource Scroll.Bar}" HorizontalAlignment="Right"
+                                   Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

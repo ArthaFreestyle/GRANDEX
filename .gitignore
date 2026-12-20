@@ -1,0 +1,58 @@
+# Hasil build .NET
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.binlog
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.pubxml.user
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# VS Code (setelan bersama tetap boleh di-commit)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# Hasil tes
+[Tt]est[Rr]esults/
+*.trx
+*.coverage
+coverage*.xml
+
+# Setelan lokal dan rahasia (appsettings.json tetap di-commit)
+appsettings.Local.json
+appsettings.*.local.json
+.env
+.env.*
+!.env.example
+*.pfx
+*.snk
+
+# Claude Code, setelan pribadi
+.claude/settings.local.json
+
+# Log dan berkas sementara
+*.log
+*.tmp
+*.bak
+
+# Windows
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
