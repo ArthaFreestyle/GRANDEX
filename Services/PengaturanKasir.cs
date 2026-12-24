@@ -5,13 +5,10 @@ namespace GRANDEX.Services;
 
 /// <param name="TarifPpn">Dalam persen, misalnya 11.</param>
 /// <param name="Printer">Nama printer di Windows; null kalau belum dipilih.</param>
-/// <param name="Alamat">Identitas penjual di kop invoice; server belum menyimpannya.</param>
 public record PilihanKasir(
     bool PungutPpn = true, decimal TarifPpn = 11, string? Printer = null,
-    UkuranKertas Kertas = UkuranKertas.Otomatis, string? Alamat = null, string? Telepon = null, string? Npwp = null)
+    UkuranKertas Kertas = UkuranKertas.Otomatis)
 {
-    public IdentitasUsaha Identitas => new(Alamat, Telepon, Npwp);
-
     public static bool TarifSah(decimal tarif) => tarif is > 0 and <= 100 && decimal.Round(tarif, 2) == tarif;
 }
 

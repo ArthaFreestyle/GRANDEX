@@ -909,8 +909,7 @@ public partial class KasirViewModel : ObservableObject
                 MetodeBayar.Qris => [("QRIS", TotalLabel)],
                 MetodeBayar.Bon => [("BON", TotalLabel), ("Status", "Belum dibayar")],
                 _ => [("Tunai", Format.Rupiah(_uang)), ("Kembalian", KembaliLabel)],
-            },
-            Total, IsBon ? StatusBayar.Belum : StatusBayar.Lunas);
+            });
     }
 
     /// <summary>Invoice A4 dari nota yang baru lunas, disimpan sebagai PDF lalu dibuka.</summary>

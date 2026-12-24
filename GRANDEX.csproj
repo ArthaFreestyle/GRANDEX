@@ -13,8 +13,6 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <!-- Kode QR verifikasi di invoice. Lisensi MIT, murni managed, mendukung .NET 6. -->
-    <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
   </ItemGroup>
@@ -29,7 +27,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\Fonts\*.ttf" />
-    <!-- Logo kop invoice; dibaca lewat stream supaya pembuat PDF tidak bergantung pada Application WPF. -->
+    <!-- Logo di kop invoice PDF; dibaca lewat stream supaya pembuat PDF tidak bergantung pada Application WPF. -->
     <EmbeddedResource Include="Assets\Logo\grand.png" LogicalName="GRANDEX.Logo.png" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

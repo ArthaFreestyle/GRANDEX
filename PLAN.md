@@ -48,9 +48,6 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 | 11 | **QRIS belum dibedakan dari tunai** | Saat ini QRIS dikirim sebagai `TUNAI` (lihat komentar di `KasirViewModel.cs:757`). Ajukan ke backend field `metode_bayar` (TUNAI/QRIS/…) agar laporan dan rekap shift akurat. |
 | 12 | **Uang diterima & kembalian tidak tersimpan** | Hanya ada di struk. Untuk audit laci, usulkan field `uang_diterima` ke backend. |
 | 13a | **Nama kasir di nota** | `Penjualan` hanya punya `created_by` (id). Salinan struk dan invoice dari Riwayat jadi tidak menyebut kasir. Usulkan `nama_pembuat` seperti di `Pelanggan`. |
-| 13b | **Halaman verifikasi invoice publik** | QR di invoice saat ini hanya berisi nomor nota, untuk dicek lewat menu Riwayat. Pihak luar (auditor, pelanggan) baru bisa mengecek sendiri kalau backend menyediakan alamat verifikasi publik, misalnya `/verifikasi/{token}`, yang menampilkan nomor, tanggal, total, dan status. Token acak per nota mencegah nomor ditebak. |
-| 13c | **Identitas usaha di server** | Alamat, telepon, dan NPWP kini diisi per komputer di Pengaturan. Sebaiknya disimpan di `unit_kerja` supaya semua kasir sama. |
-| 13d | **Tanda tangan digital PDF** | Supaya PDF yang diubah langsung ketahuan, perlu sertifikat dari PSrE (misalnya BSrE/Privy) dan penandatanganan di server, bukan di aplikasi kasir. |
 | 13 | **Pembatalan nota** | Sengaja bukan wewenang kasir (`RiwayatApi`). Perlu alur "minta batal" ke supervisor atau cukup didokumentasikan. |
 
 ### Prioritas 4: kualitas & rilis

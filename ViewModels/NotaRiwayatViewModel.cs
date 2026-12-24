@@ -71,13 +71,6 @@ public partial class NotaRiwayatViewModel(NotaRiwayat nota) : ObservableObject
             ],
             rincian, Total,
             bon ? [("BON", Total), ("Status", StatusBon)] : [("Dibayar", Total)],
-            ErpHttp.Desimal(nota.Total),
-            !bon ? StatusBayar.Lunas : nota.StatusPembayaran switch
-            {
-                "LUNAS" => StatusBayar.Lunas,
-                "SEBAGIAN" => StatusBayar.Sebagian,
-                _ => StatusBayar.Belum,
-            },
             Salinan: true);
     }
 

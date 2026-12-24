@@ -8,22 +8,14 @@ namespace GRANDEX.Services;
 [JsonConverter(typeof(JsonStringEnumConverter<UkuranKertas>))]
 public enum UkuranKertas { Otomatis, Mm58, Mm80 }
 
-/// <summary>Status pelunasan nota, dicap di invoice.</summary>
-public enum StatusBayar { Lunas, Sebagian, Belum }
-
-/// <summary>Identitas penjual di kop invoice. Semuanya boleh kosong.</summary>
-public record IdentitasUsaha(string? Alamat, string? Telepon, string? Npwp);
-
 /// <summary>Isi struk dan invoice yang sudah siap cetak; semua angka sudah diformat.</summary>
 /// <param name="Kasir">null kalau tidak diketahui, misalnya nota lama yang dicetak ulang dari riwayat.</param>
 /// <param name="Pelanggan">Hanya untuk nota BON.</param>
-/// <param name="NilaiTotal">Total sebagai angka, untuk terbilang di invoice.</param>
 /// <param name="Salinan">Dicetak ulang dari riwayat, bukan struk asli di meja kasir.</param>
 public record Struk(
     string Toko, string Ruang, string Nomor, string Waktu, string? Kasir, string? Pelanggan,
     IReadOnlyList<BarisStruk> Barang, IReadOnlyList<(string Judul, string Nilai)> Rincian,
-    string Total, IReadOnlyList<(string Judul, string Nilai)> Pembayaran,
-    decimal NilaiTotal, StatusBayar Status, bool Salinan = false)
+    string Total, IReadOnlyList<(string Judul, string Nilai)> Pembayaran, bool Salinan = false)
 {
     /// <summary>Baris kepala nota yang terisi, berurutan.</summary>
     public IReadOnlyList<(string Judul, string Nilai)> Kepala =>

@@ -12,18 +12,14 @@ public class InvoicePdfTests
         "Toko Contoh", "Gudang Depan", "PJ/TC/2026/12/0042", "24 Des 2026 · 14.05", "Ani", "Budi",
         [.. Enumerable.Range(1, jumlahBarang).Select(i => new BarisStruk($"{namaBarang} {i}", "2 pcs", "15.000", "30.000"))],
         [("Subtotal", "Rp 90.000"), ("Diskon nota", "−Rp 5.000"), ("PPN 11%", "Rp 9.350")],
-        "Rp 94.350", [("BON", "Rp 94.350"), ("Status", "Belum dibayar")], 94_350, StatusBayar.Belum);
+        "Rp 94.350", [("BON", "Rp 94.350"), ("Status", "Belum dibayar")]);
 
-    private static readonly IdentitasUsaha Identitas = new("Jl. Contoh No. 1, Bandung", "022-123456", "01.234.567.8-901.000");
-
-    private static byte[] Buat(Struk struk) => InvoicePdf.Buat(struk, Identitas, "Ani", DateTimeOffset.UnixEpoch);
-
-    private static string Teks(byte[] pdf) => Encoding.Latin1.GetString(pdf);
+    private static string Buat(Struk struk) => Encoding.Latin1.GetString(InvoicePdf.Buat(struk, DateTimeOffset.UnixEpoch));
 
     [Fact]
     public void BerkasPdfUtuh()
     {
-        var pdf = Teks(Buat(Contoh()));
+        var pdf = Buat(Contoh());
 
         Assert.StartsWith("%PDF-1.4", pdf);
         Assert.EndsWith("%%EOF\n", pdf);
@@ -33,7 +29,7 @@ public class InvoicePdfTests
     [Fact]
     public void TabelXref_MenunjukAwalSetiapObjek()
     {
-        var pdf = Teks(Buat(Contoh()));
+        var pdf = Buat(Contoh());
 
         var xref = int.Parse(Regex.Match(pdf, @"startxref\n(\d+)").Groups[1].Value);
         Assert.Equal("xref", pdf.Substring(xref, 4));
@@ -45,7 +41,7 @@ public class InvoicePdfTests
     [Fact]
     public void PanjangStream_SesuaiIsinya()
     {
-        var pdf = Teks(Buat(Contoh()));
+        var pdf = Buat(Contoh());
 
         foreach (Match m in Regex.Matches(pdf, @"/Length (\d+) >>\nstream\n"))
         {
@@ -55,9 +51,19 @@ public class InvoicePdfTests
     }
 
     [Fact]
+    public void KopMemuatLogo()
+    {
+        var pdf = Buat(Contoh());
+
+        Assert.Contains("/Subtype /Image", pdf);
+        Assert.Contains("/SMask", pdf);
+        Assert.Contains("/Logo Do", pdf);
+    }
+
+    [Fact]
     public void IsiNotaTercetak_KurungDiEscape()
     {
-        var pdf = Teks(Buat(Contoh()));
+        var pdf = Buat(Contoh());
 
         Assert.Contains("(INVOICE) Tj", pdf);
         Assert.Contains("(PJ/TC/2026/12/0042) Tj", pdf);
@@ -70,72 +76,36 @@ public class InvoicePdfTests
     }
 
     [Fact]
+    public void NomorDanWaktuDiKop_TidakDiulangDiBawahnya()
+    {
+        var pdf = Buat(Contoh());
+
+        Assert.Single(Regex.Matches(pdf, @"\(PJ/TC/2026/12/0042\) Tj"));
+        Assert.DoesNotContain("(NO. NOTA) Tj", pdf);
+        Assert.DoesNotContain("(WAKTU) Tj", pdf);
+        Assert.Contains("(KASIR) Tj", pdf);
+        Assert.Contains("(PELANGGAN) Tj", pdf);
+    }
+
+    [Fact]
+    public void CetakUlang_TanpaTulisanSalinan()
+    {
+        Assert.DoesNotContain("SALINAN", Buat(Contoh() with { Salinan = true }));
+    }
+
+    [Fact]
     public void BanyakBarang_BerlanjutKeHalamanBerikutnya()
     {
-        var pdf = Teks(Buat(Contoh(jumlahBarang: 120)));
+        var pdf = Buat(Contoh(jumlahBarang: 120));
 
         var halaman = int.Parse(Regex.Match(pdf, @"/Count (\d+)").Groups[1].Value);
         Assert.True(halaman >= 3, $"hanya {halaman} halaman");
         Assert.Contains($"(Halaman {halaman} dari {halaman}) Tj", pdf);
         // Kepala tabel diulang di setiap halaman yang memuat barang; halaman terakhir boleh hanya ringkasan.
-        Assert.InRange(Regex.Matches(pdf, @"\(SUBTOTAL \\\(RP\\\)\) Tj").Count, halaman - 1, halaman);
+        Assert.InRange(Regex.Matches(pdf, @"\(Subtotal \\\(Rp\\\)\) Tj").Count, halaman - 1, halaman);
         Assert.Contains("(Kopi Susu \\(gelas\\) 120) Tj", pdf);
-    }
-
-    [Fact]
-    public void KopMemuatLogoDanIdentitasPenjual()
-    {
-        var pdf = Teks(Buat(Contoh()));
-
-        Assert.Contains("/Subtype /Image", pdf);
-        Assert.Contains("/Logo Do", pdf);
-        Assert.Contains("(Jl. Contoh No. 1, Bandung) Tj", pdf);
-        Assert.Contains("NPWP 01.234.567.8-901.000", pdf);
-    }
-
-    [Fact]
-    public void IdentitasKosong_TidakMeninggalkanLabel()
-    {
-        var pdf = Teks(InvoicePdf.Buat(Contoh(), new IdentitasUsaha(null, " ", null), null, DateTimeOffset.UnixEpoch));
-
-        Assert.DoesNotContain("NPWP", pdf);
-        Assert.DoesNotContain("Telp.", pdf);
-        Assert.DoesNotContain("dicetak oleh", pdf);
-    }
-
-    [Fact]
-    public void BuktiPertanggungjawaban_LengkapDiHalamanTerakhir()
-    {
-        var pdf = Teks(Buat(Contoh()));
-
-        Assert.Contains("(BELUM LUNAS) Tj", pdf);
-        Assert.Contains("(Sembilan puluh empat ribu tiga ratus lima puluh rupiah) Tj", pdf);
-        Assert.Contains("(Hormat kami,) Tj", pdf);
-        Assert.Contains("(Diterima oleh,) Tj", pdf);
-        Assert.Contains("(Kasir · cap toko) Tj".Replace("·", "\\267"), pdf);
-        Assert.Contains("(Cek keaslian invoice) Tj", pdf);
-        Assert.Contains("dicetak oleh Ani", pdf);
-        // Kode QR: ratusan kotak modul dalam satu operasi isi.
-        Assert.True(Regex.Matches(pdf, @" re ").Count > 100);
-    }
-
-    [Theory]
-    [InlineData(StatusBayar.Lunas, "(LUNAS) Tj")]
-    [InlineData(StatusBayar.Sebagian, "(DIBAYAR SEBAGIAN) Tj")]
-    public void CapMengikutiStatus(StatusBayar status, string cap)
-    {
-        Assert.Contains(cap, Teks(Buat(Contoh() with { Status = status })));
-    }
-
-    [Fact]
-    public void Salinan_BertandaAirDiSetiapHalaman()
-    {
-        var asli = Teks(Buat(Contoh(jumlahBarang: 120)));
-        var salinan = Teks(Buat(Contoh(jumlahBarang: 120) with { Salinan = true }));
-
-        Assert.DoesNotContain("(SALINAN) Tj", asli);
-        var halaman = int.Parse(Regex.Match(salinan, @"/Count (\d+)").Groups[1].Value);
-        Assert.Equal(halaman, Regex.Matches(salinan, @"\(SALINAN\) Tj").Count);
+        // Logo hanya di kop halaman pertama.
+        Assert.Single(Regex.Matches(pdf, "/Logo Do"));
     }
 
     [Fact]
@@ -218,19 +188,6 @@ public class StrukRiwayatTests
         Assert.Equal("Budi", struk.Pelanggan);
         Assert.Contains(("Pelanggan", "Budi"), struk.Kepala);
         Assert.Contains(("Status", "Dibayar sebagian"), struk.Pembayaran);
-    }
-
-    [Theory]
-    [InlineData("TUNAI", null, StatusBayar.Lunas)]
-    [InlineData("KREDIT", "BELUM", StatusBayar.Belum)]
-    [InlineData("KREDIT", "SEBAGIAN", StatusBayar.Sebagian)]
-    [InlineData("KREDIT", "LUNAS", StatusBayar.Lunas)]
-    public void StatusBayar_DariServer(string jenis, string? status, StatusBayar harapan)
-    {
-        var struk = new NotaRiwayatViewModel(Nota(jenis, statusBayar: status)).KeStruk("T", "R");
-
-        Assert.Equal(harapan, struk.Status);
-        Assert.Equal(33_300, struk.NilaiTotal);
     }
 
     [Fact]
