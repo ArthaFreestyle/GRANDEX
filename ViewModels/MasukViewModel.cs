@@ -81,6 +81,38 @@ public partial class MasukViewModel(SesiKasir sesi, RuangApi ruangApi) : Observa
                 grants.Select(g => new PilihanMasuk(g.NamaUnitKerja ?? "Semua unit kerja", "Kasir", g)));
     });
 
+    /// <summary>Lanjutkan sesi tersimpan tanpa mengetik kredensial, lalu kembali ke ruang yang terakhir dijaga.</summary>
+    [RelayCommand]
+    private Task PulihkanAsync() => JalankanAsync(async () =>
+    {
+        Pesan = "Melanjutkan sesi sebelumnya…";
+        LoginResult? hasil;
+        try
+        {
+            hasil = await sesi.PulihkanAsync();
+        }
+        catch (ApiException e)
+        {
+            throw new ApiException(
+                "Sesi sebelumnya belum bisa dilanjutkan: " + e.Message + " Masuk lagi, atau buka ulang aplikasi nanti.");
+        }
+        Pesan = null;
+        if (hasil is null) return;
+
+        Username = hasil.User.Username;
+        if (hasil.Aktif?.Role != RoleKasir)
+        {
+            // Wewenang kasirnya dicabut sejak sesi disimpan.
+            await sesi.KeluarAsync();
+            throw new ApiException("Wewenang kasir akun ini sudah tidak berlaku. Masuk lagi.");
+        }
+
+        var tersimpan = sesi.Ruang;
+        var ruang = await ruangApi.AmbilAktifAsync();
+        if (tersimpan is not null && ruang.FirstOrDefault(r => r.Id == tersimpan.Id) is { } sama) PakaiRuang(sama);
+        else PilihRuang(ruang);
+    });
+
     [RelayCommand]
     private Task PilihAsync(PilihanMasuk pilihan) => JalankanAsync(async () =>
     {
@@ -101,9 +133,10 @@ public partial class MasukViewModel(SesiKasir sesi, RuangApi ruangApi) : Observa
         await LanjutRuangAsync();
     }
 
-    private async Task LanjutRuangAsync()
+    private async Task LanjutRuangAsync() => PilihRuang(await ruangApi.AmbilAktifAsync());
+
+    private void PilihRuang(IReadOnlyList<Ruang> ruang)
     {
-        var ruang = await ruangApi.AmbilAktifAsync();
         if (ruang.Count == 0) throw new ApiException("Belum ada ruang aktif di unit kerja ini. Hubungi admin.");
         if (ruang.Count == 1) PakaiRuang(ruang[0]);
         else

@@ -5,6 +5,7 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 ## Yang sudah ada
 
 - Masuk, pilih konteks/wewenang, refresh token otomatis, keluar (`SesiKasir`, `AuthHandler`).
+- Sesi tersimpan terenkripsi (DPAPI) di `%LocalAppData%\GRANDEX\sesi.dat`: aplikasi yang dibuka lagi langsung masuk ke ruang terakhir, paling lama 18 jam sejak kredensial diketik. Keluar menghapusnya.
 - Pilih ruang, katalog POS (`/pos/product`) dengan stok yang diperbarui berkala.
 - Keranjang: qty, diskon per baris, ubah harga lewat keypad, scan.
 - Bayar Tunai / QRIS / BON (KREDIT + pelanggan), daftar pelanggan baru dari meja.
