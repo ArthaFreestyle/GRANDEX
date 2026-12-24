@@ -71,7 +71,7 @@ public class ErpHttp(IHttpClientFactory factory)
         if (kode >= 500) return $"Server sedang bermasalah ({kode}). Coba lagi sebentar lagi.";
         try
         {
-            var isi = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+            var isi = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
             var pesan = isi.GetProperty("errors").GetString();
             if (isi.TryGetProperty("validation_errors", out var rincian) && rincian.ValueKind == JsonValueKind.Object)
                 pesan += ": " + string.Join("; ", rincian.EnumerateObject().Select(p => $"{p.Name} {p.Value}"));

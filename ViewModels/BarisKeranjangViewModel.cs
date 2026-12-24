@@ -57,7 +57,7 @@ public partial class BarisKeranjangViewModel : ObservableObject
                 OnPropertyChanged();
                 return;
             }
-            var angka = new string([.. value.Where(char.IsAsciiDigit).Take(4)]);
+            var angka = new string([.. value.Where(c => c is >= '0' and <= '9').Take(4)]);
             _jumlahTeks = angka;
             if (angka.Length > 0)
                 _kasir.AturJumlah(this, Math.Max(1, int.Parse(angka)));

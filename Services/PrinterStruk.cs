@@ -27,7 +27,7 @@ public class PrinterWindows : IPrinterStruk
     public Task<IReadOnlyList<string>> DaftarAsync() => JalankanAsync<IReadOnlyList<string>>(() =>
     {
         using var server = new LocalPrintServer();
-        return [.. Antrean(server).Select(a => a.FullName).Order(StringComparer.CurrentCultureIgnoreCase)];
+        return [.. Antrean(server).Select(a => a.FullName).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)];
     });
 
     public Task<double> LebarCetakAsync(string printer) => JalankanAsync(() =>
