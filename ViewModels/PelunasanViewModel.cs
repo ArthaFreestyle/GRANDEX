@@ -38,7 +38,7 @@ public record DraftPelunasan(Penerimaan Penerimaan)
 {
     public string Nomor => Penerimaan.Nomor;
     public string Keterangan =>
-        $"{Waktu.Label(Penerimaan.Tanggal)} · {Penerimaan.Metode.ToLowerInvariant()} · " +
+        $"{Waktu.Label(Penerimaan.CreatedAt ?? Penerimaan.Tanggal)} · {Penerimaan.Metode.ToLowerInvariant()} · " +
         $"dialokasikan {Format.Rupiah(ErpHttp.Desimal(Penerimaan.JumlahDialokasikan))}";
     public string Jumlah => Format.Rupiah(ErpHttp.Desimal(Penerimaan.Jumlah));
 

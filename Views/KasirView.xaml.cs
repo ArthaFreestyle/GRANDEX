@@ -17,7 +17,25 @@ public partial class KasirView : UserControl
 
     private KasirViewModel? Kasir => DataContext as KasirViewModel;
 
-    private void OnLoaded(object sender, RoutedEventArgs e) => Kasir?.MuatCommand.Execute(null);
+    private Window? _jendela;
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        // Didengar di jendela, bukan di layar ini: begitu panel ditutup atau tombol yang ditekan menjadi mati,
+        // fokus jatuh ke jendela dan tombol pintas tidak akan lewat sini lagi.
+        LepasTombolPintas();
+        _jendela = Window.GetWindow(this);
+        if (_jendela is not null) _jendela.PreviewKeyDown += OnTombolPintas;
+        Kasir?.MuatCommand.Execute(null);
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => LepasTombolPintas();
+
+    private void LepasTombolPintas()
+    {
+        if (_jendela is not null) _jendela.PreviewKeyDown -= OnTombolPintas;
+        _jendela = null;
+    }
 
     /// <summary>Seluruh tampilan mengikuti ukuran layar, jadi tombol tetap besar dan terjangkau dua tangan di layar mana pun.</summary>
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
@@ -57,15 +75,31 @@ public partial class KasirView : UserControl
     /// </summary>
     private void OnTombolPintas(object sender, KeyEventArgs e)
     {
-        // Riwayat, pelunasan, nota ditahan dan pengaturan menangani tombolnya sendiri; keranjang di belakangnya tidak boleh ikut berubah.
-        if (Kasir is not { } k || k.Riwayat.Terbuka || k.Pengaturan.Terbuka || k.Pelunasan.Terbuka
-            || k.Parkir.Terbuka || e.IsRepeat) return;
+        if (Kasir is not { } k) return;
 
-        // Windows mengirim F10 sebagai tombol sistem (pembuka menu).
+        // Windows mengirim F10 sebagai tombol sistem. Kalau dibiarkan, jendela masuk mode menu
+        // dan tombol berikutnya ikut tertelan.
         var tombol = e.Key == Key.System ? e.SystemKey : e.Key;
-
         var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         var tanpa = Keyboard.Modifiers == ModifierKeys.None;
+        if (tombol == Key.F10 && tanpa) e.Handled = true;
+        if (e.IsRepeat) return;
+
+        // Panel yang terbuka menangani tombolnya sendiri; keranjang di belakangnya tidak boleh ikut berubah.
+        // Esc diurus di sini supaya tetap menutup panel walaupun fokusnya sudah lepas dari panel itu.
+        ICommand? tutup = k.Pengaturan.Terbuka ? k.Pengaturan.TutupCommand
+            : k.Parkir.Terbuka ? k.Parkir.TutupCommand
+            : k.Pelunasan.Terbuka ? k.Pelunasan.TutupCommand
+            : k.Riwayat.Terbuka ? k.Riwayat.TutupCommand
+            : null;
+        if (tutup is not null)
+        {
+            if (tombol != Key.Escape || !tanpa) return;
+            e.Handled = true;
+            tutup.Execute(null);
+            return;
+        }
+
         ICommand? perintah = (tombol, tanpa, ctrl) switch
         {
             (Key.F3, true, _) => k.Riwayat.BukaCommand,

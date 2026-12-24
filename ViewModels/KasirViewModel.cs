@@ -295,9 +295,14 @@ public partial class KasirViewModel : ObservableObject
 
     public decimal DiskonNota => Ringkasan.DiskonNota;
     public decimal Ppn => Ringkasan.Ppn;
-    public string PpnJudul => _pengaturan.Pilihan is { PungutPpn: true, TarifPpn: var tarif }
-        ? $"PPN {Format.Angka(tarif)}%"
-        : "PPN tidak dipungut";
+
+    /// <summary>Kalau PPN tidak dipungut, barisnya tidak ditampilkan sama sekali.</summary>
+    public bool TampilPpn => _pengaturan.Pilihan.PungutPpn;
+
+    /// <summary>Tanpa PPN dan potongan, subtotal hanya mengulang angka Total.</summary>
+    public bool TampilSubtotal => TampilPpn || Subtotal != Total;
+    public bool AdaDiskonNota => DiskonNota > 0;
+    public string PpnJudul => $"PPN {Format.Angka(_pengaturan.Pilihan.TarifPpn)}%";
 
     /// <summary>Yang dibayar pembeli, selalu rupiah utuh.</summary>
     public decimal Total => Ringkasan.Total;

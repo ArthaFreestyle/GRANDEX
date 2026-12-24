@@ -9,7 +9,7 @@
              mc:Ignorable="d" d:DesignWidth="1194" d:DesignHeight="820"
              d:DataContext="{d:DesignInstance Type=vm:KasirViewModel}"
              Background="{StaticResource SurfaceCard}"
-             Loaded="OnLoaded" SizeChanged="OnSizeChanged" PreviewMouseLeftButtonUp="OnMouseUp" PreviewKeyDown="OnTombolPintas">
+             Loaded="OnLoaded" Unloaded="OnUnloaded" SizeChanged="OnSizeChanged" PreviewMouseLeftButtonUp="OnMouseUp">
     <Grid x:Name="Isi">
         <Grid.ColumnDefinitions>
             <!-- Kiri dan kanan sama lebar: tangan kiri mengatur keranjang, tangan kanan menekan keypad dan bayar. -->
@@ -54,17 +54,18 @@
 
                 <Border DockPanel.Dock="Bottom" Padding="20,12,20,16" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,6">
+                        <DockPanel Margin="0,0,0,6" Visibility="{Binding TampilSubtotal, Converter={StaticResource BoolKeVisibility}}">
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding SubtotalLabel}" />
                             <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="Subtotal" />
                         </DockPanel>
                         <DockPanel Margin="0,0,0,6">
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="{Binding DiskonNotaLabel}" />
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="{Binding DiskonNotaLabel}"
+                                       Visibility="{Binding AdaDiskonNota, Converter={StaticResource BoolKeVisibility}}" />
                             <Button Style="{StaticResource Chip}" HorizontalAlignment="Left" Padding="12,0" Height="36" Content="Diskon nota"
                                     Command="{Binding AturDiskonNotaCommand}" ui:Ramah.Terpilih="{Binding IsModeDiskonNota}"
                                     ToolTip="Potongan rupiah untuk seluruh nota, diketik di keypad (F5)" />
                         </DockPanel>
-                        <DockPanel Margin="0,0,0,6">
+                        <DockPanel Margin="0,0,0,6" Visibility="{Binding TampilPpn, Converter={StaticResource BoolKeVisibility}}">
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding PpnLabel}" />
                             <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="{Binding PpnJudul}" />
                         </DockPanel>

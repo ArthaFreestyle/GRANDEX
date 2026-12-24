@@ -174,6 +174,19 @@ public class TahanNotaTests : IDisposable
     }
 
     [Fact]
+    public async Task RingkasanKeranjang_HanyaMenampilkanYangBerarti()
+    {
+        var kasir = await BuatAsync(); // PPN tidak dipungut.
+        Isi(kasir, "B1", 2);
+        Assert.Equal((false, false, false), (kasir.TampilPpn, kasir.TampilSubtotal, kasir.AdaDiskonNota));
+
+        kasir.AturDiskonNotaCommand.Execute(null);
+        foreach (var angka in new[] { "5", "00" }) kasir.TekanCommand.Execute(angka);
+
+        Assert.Equal((false, true, true), (kasir.TampilPpn, kasir.TampilSubtotal, kasir.AdaDiskonNota));
+    }
+
+    [Fact]
     public async Task Lanjutkan_SaatKeranjangTerisi_KeranjangItuIkutDitahan()
     {
         var kasir = await BuatAsync();
