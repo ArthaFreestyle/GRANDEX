@@ -65,11 +65,24 @@ public partial class BarisKeranjangViewModel : ObservableObject
         }
     }
 
+    /// <summary>Harga yang diketik kasir lewat keypad; null berarti ikut daftar harga.</summary>
+    internal decimal? HargaManual { get; set; }
+
+    /// <summary>Diskon baris dalam persen, 0–100.</summary>
+    internal decimal DiskonPersen { get; set; }
+
+    public decimal HargaSatuan => HargaManual ?? Satuan.HargaJual;
+    public bool HargaDiubah => HargaSatuan != Satuan.HargaJual;
+    public decimal Diskon => Math.Round(Jumlah * HargaSatuan * DiskonPersen / 100, MidpointRounding.AwayFromZero);
+
     public string Nama => Produk.Nama;
     public string NamaSatuan => Satuan.Nama;
     public string LabelJumlah => "Jumlah " + Nama;
-    public string HargaLabel => $"{Format.Rupiah(_kasir.Harga(Satuan))} / {Satuan.Nama}";
-    public decimal Subtotal => Jumlah * _kasir.Harga(Satuan);
+    public string HargaLabel =>
+        $"{Format.Rupiah(HargaSatuan)} / {Satuan.Nama}"
+        + (HargaDiubah ? $" (daftar {Format.Rupiah(Satuan.HargaJual)})" : "")
+        + (DiskonPersen > 0 ? $" · diskon {Format.Angka(DiskonPersen)}%" : "");
+    public decimal Subtotal => Jumlah * HargaSatuan - Diskon;
     public string SubtotalLabel => Format.Rupiah(Subtotal);
     public bool Terpilih => _kasir.BarisTerpilih == this;
     public bool TampilSatuan => Terpilih && PilihanSatuan.Count > 1;
@@ -116,7 +129,7 @@ public partial class BarisKeranjangViewModel : ObservableObject
 public partial class PilihanSatuanViewModel(
     KasirViewModel kasir, BarisKeranjangViewModel baris, SatuanProduk satuan) : ObservableObject
 {
-    public string Label => $"{satuan.Nama} · {Format.Rupiah(kasir.Harga(satuan))}";
+    public string Label => $"{satuan.Nama} · {Format.Rupiah(satuan.HargaJual)}";
     public bool Terpilih => baris.Satuan == satuan;
 
     [RelayCommand]

@@ -230,6 +230,8 @@ tags:
   - name: pelanggan
   - name: role
   - name: user
+  - name: tugas
+    description: Tugas latar belakang, dipantau dengan polling
 
 paths:
   /:
@@ -868,6 +870,15 @@ paths:
                     Harus ada di tabel `satuan`; id yang tidak dikenal menjawab 400, bukan
                     500.
                 stok_minimum: { type: integer, format: int64, minimum: 0, default: 0 }
+                deskripsi: { type: string, nullable: true, maxLength: 10000 }
+                berat_gram: { type: integer, format: int64, nullable: true, minimum: 0, description: Per satu satuan dasar. }
+                panjang_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+                lebar_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+                tinggi_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+                is_domestik: { type: boolean, nullable: true, description: Produk Indonesia. null = belum diisi. }
+                is_umkm: { type: boolean, nullable: true, description: Produk UMKM. null = belum diisi. }
+                garansi: { type: string, nullable: true, maxLength: 1000 }
+                merek: { type: string, nullable: true, maxLength: 255, description: Dikirim ke SIPLah sebagai `brand` bila terisi. }
                 satuan:
                   type: array
                   maxItems: 32
@@ -907,8 +918,9 @@ paths:
       summary: Update product
       operationId: updateProduct
       description: >
-        Hanya `nama`, `stok_minimum`, dan `is_aktif`. Ketiganya NOT NULL, jadi `null`
-        ditolak 400.
+        `nama`, `stok_minimum`, dan `is_aktif` NOT NULL, jadi `null` ditolak 400. Kolom
+        deskripsi barang lainnya (`deskripsi` sampai `merek`) boleh dikosongkan dengan
+        `null`; teks kosong juga disimpan sebagai `null`.
 
 
         **`kode_barang` dan `id_satuan_dasar` tidak bisa diubah** dan tidak ada di body.
@@ -929,6 +941,15 @@ paths:
               properties:
                 nama: { type: string, maxLength: 255 }
                 stok_minimum: { type: integer, format: int64, minimum: 0 }
+                deskripsi: { type: string, nullable: true, maxLength: 10000 }
+                berat_gram: { type: integer, format: int64, nullable: true, minimum: 0, description: Per satu satuan dasar. }
+                panjang_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+                lebar_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+                tinggi_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+                is_domestik: { type: boolean, nullable: true, description: Produk Indonesia. null = belum diisi. }
+                is_umkm: { type: boolean, nullable: true, description: Produk UMKM. null = belum diisi. }
+                garansi: { type: string, nullable: true, maxLength: 1000 }
+                merek: { type: string, nullable: true, maxLength: 255, description: Dikirim ke SIPLah sebagai `brand` bila terisi. }
                 is_aktif: { type: boolean }
       responses:
         "200":
@@ -1033,6 +1054,448 @@ paths:
         "400": { $ref: "#/components/responses/ValidationError" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+
+  /api/v1/product/{id}/gambar:
+    post:
+      tags: [product]
+      summary: Unggah satu gambar produk
+      operationId: uploadProductGambar
+      description: >
+        Hanya JPEG dan PNG, ditentukan dari isi berkas. Batas ukurannya sama dengan
+        lampiran (`dokumen.max_size_mb`), maksimal 10 gambar per produk (409). Gambar
+        **pertama** otomatis menjadi thumbnail. Hanya INVENTARIS.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [berkas]
+              properties:
+                berkas: { type: string, format: binary }
+      responses:
+        "201":
+          description: Gambar tersimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ProductGambar" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /api/v1/product/{id}/gambar/{id_gambar}:
+    get:
+      tags: [product]
+      summary: Isi gambar produk
+      operationId: getProductGambarIsi
+      description: >
+        Mengalirkan isi gambarnya, bukan JSON. Tetap butuh bearer token, jadi tidak bisa
+        dipasang langsung di `<img src>`; ambil lewat fetch lalu pakai sebagai blob URL.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - name: id_gambar
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Isi gambar
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+    delete:
+      tags: [product]
+      summary: Hapus gambar produk
+      operationId: deleteProductGambar
+      description: >
+        Permanen: berkas dan barisnya sama-sama hilang. Bila yang dihapus adalah
+        thumbnail, gambar tertua yang tersisa menggantikannya; bila tidak ada lagi,
+        `thumbnail` menjadi null. Hanya INVENTARIS.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - name: id_gambar
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Gambar yang dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ProductGambar" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /api/v1/product/{id}/thumbnail:
+    put:
+      tags: [product]
+      summary: Pilih thumbnail produk
+      operationId: setProductThumbnail
+      description: >
+        Menunjuk salah satu gambar milik produk ini sebagai thumbnail. Gambar produk lain
+        ditolak 400. Hanya INVENTARIS.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_gambar]
+              properties:
+                id_gambar: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Gambar yang kini menjadi thumbnail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ProductGambar" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /api/v1/kanal/siplah-tokoladang/kategori:
+    get:
+      tags: [product]
+      summary: Kategori SIPLah Tokoladang
+      operationId: listSiplahKategori
+      description: Id dan nama milik SIPLah, dipakai sebagai `id_kategori` saat mengajukan produk.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: Halaman kategori, urut nama
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer, format: int64 }
+                        nama: { type: string }
+                  paging: { $ref: "#/components/schemas/PageMetadata" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+
+  /api/v1/kanal/siplah-tokoladang/etalase:
+    get:
+      tags: [product]
+      summary: Etalase penjual di SIPLah Tokoladang
+      operationId: listSiplahEtalase
+      description: >-
+        Salinan daftar etalase (merchant storage) dari sinkronisasi terakhir worker, urut nama,
+        tanpa paging. Kosong sebelum worker pernah berjalan. Id-nya dipakai sebagai
+        `id_etalase` saat mengajukan produk.
+      responses:
+        "200":
+          description: Semua etalase
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer, format: int64 }
+                        nama: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
+
+  /api/v1/kanal/siplah-tokoladang/pengajuan:
+    get:
+      tags: [product]
+      summary: Antrean produk untuk SIPLah Tokoladang
+      operationId: listSiplahPengajuan
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 200 }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ANTRE, MENGIRIM, TERKIRIM, GAGAL] }
+      responses:
+        "200":
+          description: Halaman pengajuan, terbaru dulu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id_product: { type: integer, format: int64 }
+                        id_kategori: { type: integer, format: int64, description: "Id dari GET .../kategori. Kategori jasa ditolak 400." }
+                        id_etalase: { type: integer, format: int64, nullable: true, description: "merchant_storage_id dari GET .../etalase; null = tanpa etalase. Harus ada pada sinkronisasi terakhir." }
+                        id_pajak: { type: integer, minimum: 0, maximum: 26, description: "Id sheet Kategori Pajak di template SIPLah. 0 = dikenakan PPN; selain itu alasan bebas PPN. 24 tidak ada." }
+                        qty_tersedia: { type: integer, format: int64, minimum: 0, description: Angka etalase, bukan stok. }
+                        ketersediaan: { type: string, enum: [TERSEDIA, PREORDER] }
+                        min_pesan: { type: integer, format: int64, minimum: 1 }
+                        is_bekas: { type: boolean }
+                        is_ongkir: { type: boolean, description: Pengiriman dikenakan biaya kirim. }
+                        kode_barang: { type: string }
+                        nama_product: { type: string }
+                        nama_kategori: { type: string }
+                        nama_etalase: { type: string, nullable: true }
+                        status: { type: string, enum: [ANTRE, MENGIRIM, TERKIRIM, GAGAL] }
+                        pesan_gagal: { type: string, nullable: true }
+                        id_listing: { type: string, nullable: true, description: Id produk di SIPLah. }
+                        dikirim_at: { type: string, format: date-time, nullable: true }
+                        created_at: { type: string, format: date-time }
+                        updated_at: { type: string, format: date-time }
+                  paging: { $ref: "#/components/schemas/PageMetadata" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+
+    put:
+      tags: [product]
+      summary: Ajukan produk ke SIPLah Tokoladang, sampai 120 sekaligus
+      operationId: ajukanSiplah
+      description: >
+        Memasukkan produk ke antrean; worker yang mengirimnya, satu per satu dengan jeda,
+        dan hanya bila `siplah.kirim_produk` menyala. Semua baris masuk atau tidak satu pun.
+
+
+        Nama, SKU (`kode_barang`), harga, dan satuan tidak diminta: dibaca dari produk saat
+        dikirim, dengan harga jual satuan dasar yang berlaku hari itu untuk semua zona.
+        Gambar produk ikut dikirim bila ada (thumbnail menjadi gambar utama), tetapi tidak wajib.
+
+
+        Deskripsi, berat, dimensi, `is_domestik`, `is_umkm`, dan `garansi` juga milik produk.
+        Selain `garansi` semuanya wajib terisi di sana; bila belum, ditolak 400 dengan pesan
+        yang menyebut semua kolom yang masih kosong.
+
+
+        Produk yang masih `ANTRE` atau `GAGAL` boleh diajukan ulang dan diganti isinya. Yang
+        sudah punya listing, sedang dikirim, atau sudah terkirim ditolak 409. Hanya INVENTARIS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 120
+                  items:
+                    type: object
+                    required: [id_product, id_kategori, id_pajak, qty_tersedia, ketersediaan, min_pesan, is_bekas, is_ongkir]
+                    properties:
+                      id_product: { type: integer, format: int64, minimum: 1 }
+                      id_kategori: { type: integer, format: int64, description: "Id dari GET .../kategori. Kategori jasa ditolak 400." }
+                      id_etalase: { type: integer, format: int64, nullable: true, description: "merchant_storage_id dari GET .../etalase; null = tanpa etalase. Harus ada pada sinkronisasi terakhir." }
+                      id_pajak: { type: integer, minimum: 0, maximum: 26, description: "Id sheet Kategori Pajak di template SIPLah. 0 = dikenakan PPN; selain itu alasan bebas PPN. 24 tidak ada." }
+                      qty_tersedia: { type: integer, format: int64, minimum: 0, description: Angka etalase, bukan stok. }
+                      ketersediaan: { type: string, enum: [TERSEDIA, PREORDER] }
+                      min_pesan: { type: integer, format: int64, minimum: 1 }
+                      is_bekas: { type: boolean }
+                      is_ongkir: { type: boolean, description: Pengiriman dikenakan biaya kirim. }
+      responses:
+        "200":
+          description: Pengajuan yang tersimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id_product: { type: integer, format: int64 }
+                        id_kategori: { type: integer, format: int64, description: "Id dari GET .../kategori. Kategori jasa ditolak 400." }
+                        id_etalase: { type: integer, format: int64, nullable: true, description: "merchant_storage_id dari GET .../etalase; null = tanpa etalase. Harus ada pada sinkronisasi terakhir." }
+                        id_pajak: { type: integer, minimum: 0, maximum: 26, description: "Id sheet Kategori Pajak di template SIPLah. 0 = dikenakan PPN; selain itu alasan bebas PPN. 24 tidak ada." }
+                        qty_tersedia: { type: integer, format: int64, minimum: 0, description: Angka etalase, bukan stok. }
+                        ketersediaan: { type: string, enum: [TERSEDIA, PREORDER] }
+                        min_pesan: { type: integer, format: int64, minimum: 1 }
+                        is_bekas: { type: boolean }
+                        is_ongkir: { type: boolean, description: Pengiriman dikenakan biaya kirim. }
+                        kode_barang: { type: string }
+                        nama_product: { type: string }
+                        nama_kategori: { type: string }
+                        nama_etalase: { type: string, nullable: true }
+                        status: { type: string, enum: [ANTRE, MENGIRIM, TERKIRIM, GAGAL] }
+                        pesan_gagal: { type: string, nullable: true }
+                        id_listing: { type: string, nullable: true, description: Id produk di SIPLah. }
+                        dikirim_at: { type: string, format: date-time, nullable: true }
+                        created_at: { type: string, format: date-time }
+                        updated_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /api/v1/kanal/siplah-tokoladang/pengajuan/{id_product}:
+    delete:
+      tags: [product]
+      summary: Batalkan pengajuan yang belum terkirim
+      operationId: hapusSiplahPengajuan
+      description: Hanya untuk `ANTRE` dan `GAGAL`; selain itu 409. Hanya INVENTARIS.
+      parameters:
+        - name: id_product
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Pengajuan dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: boolean }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /api/v1/kanal/siplah-tokoladang/keranjang:
+    post:
+      tags: [tugas]
+      summary: Isi keranjang pembeli SIPLah Tokoladang di latar belakang
+      operationId: isiSiplahKeranjang
+      description: >-
+        Memasukkan barang ke keranjang seorang pembeli SIPLah memakai sesi pembeli itu
+        sendiri (`POST /api/buyer/carts/add` di etalase pembeli), **satu per satu**, dengan
+        jeda `siplah.jeda_keranjang` di antaranya. Permintaan tidak menunggu: jawabannya
+        **202** dengan sebuah tugas berstatus `ANTRE`, lalu progresnya dipantau lewat
+        `GET /api/v1/tugas/{id}`.
+
+
+        Seluruh barang diperiksa dulu sebelum ada yang dikirim. Satu baris yang salah
+        menolak seluruh permintaan (400), jadi keranjang tidak terisi setengah.
+        `id_product` dicari listing-nya di `product_kanal`. Produk tanpa listing, atau
+        dengan lebih dari satu listing, ditolak; untuk yang kedua, kirim `id_listing`.
+        Satu listing tidak boleh muncul dua kali, karena setiap penambahan menjumlah qty
+        di keranjang.
+
+
+        `cookie` hanya disimpan di memori proses web selama tugas berjalan: tidak ditulis
+        ke Redis, database, maupun log. Akibatnya tugas yang sedang berjalan ikut hilang
+        kalau `web` direstart, dan tidak dilanjutkan.
+
+
+        Satu user hanya boleh menjalankan satu pengisian dalam satu waktu (409 menyebut
+        tugas yang masih berjalan). Hanya CASHIER.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cookie, barang]
+              properties:
+                cookie:
+                  type: object
+                  required: [xsrf_token, api_siplah_session]
+                  description: >-
+                    Value tiap cookie pembeli untuk siplah.tokoladang.co.id, disalin dari
+                    DevTools → Application → Cookies, apa adanya (`...%3D` maupun `...=`
+                    diterima). Tiap nilai diperiksa harus berbentuk cookie terenkripsi
+                    Laravel; nilai yang terpotong, tertukar dengan cookie lain seperti
+                    `_ga`, atau ikut membawa `;` ditolak 400 dengan menyebut field-nya.
+                    `X-Xsrf-Token` diturunkan dari `xsrf_token`.
+                  properties:
+                    xsrf_token: { type: string, maxLength: 4096, description: "Cookie `XSRF-TOKEN`" }
+                    api_siplah_session: { type: string, maxLength: 4096, description: "Cookie `api_siplah_session`" }
+                    buyer_read: { type: string, maxLength: 4096, description: "Cookie `buyer_read`, opsional; dikirim bila diisi" }
+                barang:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [qty]
+                    description: Isi tepat satu dari `id_product` atau `id_listing`.
+                    properties:
+                      id_product: { type: integer, format: int64, minimum: 1, description: Produk ERP, dicari listing-nya }
+                      id_listing: { type: integer, format: int64, minimum: 1, description: "`product_id` milik SIPLah" }
+                      qty: { type: integer, format: int64, minimum: 1, maximum: 1000000 }
+      responses:
+        "202":
+          description: Tugas dibuat dan dijalankan di latar belakang
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/TugasResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /api/v1/tugas/{id}:
+    get:
+      tags: [tugas]
+      summary: Status dan hasil sebuah tugas latar belakang
+      operationId: getTugas
+      description: >-
+        Untuk polling, misalnya setiap 2 detik sampai `status` menjadi `SELESAI` atau
+        `GAGAL`. Hanya pembuat tugas yang bisa melihatnya; untuk orang lain jawabannya 404,
+        sama dengan id yang tidak ada. Tugas kedaluwarsa 24 jam setelah penulisan
+        terakhirnya. Tugas `BERJALAN` yang `diperbarui_at`-nya berhenti bergerak sudah
+        kehilangan prosesnya karena restart dan tidak akan selesai.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Tugas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/TugasResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 
   /api/v1/product/{id}/harga-jual:
     get:
@@ -7495,6 +7958,50 @@ components:
       schema: { type: boolean }
 
   schemas:
+    TugasResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        jenis: { type: string, enum: [SIPLAH_KERANJANG] }
+        status:
+          type: string
+          enum: [ANTRE, BERJALAN, SELESAI, GAGAL]
+          description: >-
+            `SELESAI`: semua barang sudah dicoba; `hasil` menyebut nasib tiap barang, termasuk
+            yang ditolak. `GAGAL`: berhenti lebih awal; `error` menyebut sebabnya, `hasil`
+            tetap menyebut apa yang sudah masuk.
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        pesan: { type: string, example: "Memproses barang 9/20" }
+        hasil:
+          description: Bentuknya menurut `jenis`. Untuk SIPLAH_KERANJANG ditulis ulang setelah setiap barang.
+          allOf:
+            - $ref: "#/components/schemas/SiplahKeranjangHasil"
+        error: { type: string, nullable: true }
+        dibuat_at: { type: string, format: date-time }
+        diperbarui_at: { type: string, format: date-time }
+    SiplahKeranjangHasil:
+      type: object
+      properties:
+        berhasil: { type: integer }
+        ditolak: { type: integer }
+        tidak_pasti: { type: integer }
+        belum_dikirim: { type: integer }
+        barang:
+          type: array
+          items:
+            type: object
+            properties:
+              id_product: { type: integer, format: int64, nullable: true }
+              id_listing: { type: integer, format: int64 }
+              qty: { type: integer, format: int64 }
+              status:
+                type: string
+                enum: [BELUM_DIKIRIM, BERHASIL, DITOLAK, TIDAK_PASTI]
+                description: >-
+                  `TIDAK_PASTI`: SIPLah tidak menjawab, jadi barangnya mungkin sudah atau
+                  belum masuk keranjang; periksa keranjang sebelum mengirimnya lagi.
+                  `BELUM_DIKIRIM` pada tugas `GAGAL` aman dikirim ulang.
+              pesan: { type: string }
     Dokumen:
       type: object
       description: >
@@ -7803,6 +8310,15 @@ components:
     Product:
       type: object
       properties:
+        thumbnail:
+          type: integer
+          format: int64
+          nullable: true
+          description: Id gambar yang mewakili produk; null bila belum punya gambar.
+        gambar:
+          type: array
+          description: Hanya pada detail, urut dari yang pertama diunggah.
+          items: { $ref: "#/components/schemas/ProductGambar" }
         id: { type: integer, format: int64 }
         kode_barang: { type: string, example: BRG-001 }
         nama: { type: string, example: Kertas A4 }
@@ -7811,6 +8327,15 @@ components:
           type: string
           description: Ikut lewat JOIN ke satuan, bukan query terpisah per baris.
         stok_minimum: { type: integer, format: int64 }
+        deskripsi: { type: string, nullable: true, maxLength: 10000 }
+        berat_gram: { type: integer, format: int64, nullable: true, minimum: 0, description: Per satu satuan dasar. }
+        panjang_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+        lebar_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+        tinggi_cm: { type: integer, format: int64, nullable: true, minimum: 0 }
+        is_domestik: { type: boolean, nullable: true, description: Produk Indonesia. null = belum diisi. }
+        is_umkm: { type: boolean, nullable: true, description: Produk UMKM. null = belum diisi. }
+        garansi: { type: string, nullable: true, maxLength: 1000 }
+        merek: { type: string, nullable: true, maxLength: 255, description: Dikirim ke SIPLah sebagai `brand` bila terisi. }
         is_aktif: { type: boolean }
         satuan:
           type: array
@@ -7839,6 +8364,18 @@ components:
             kolom pelaku.
         updated_at: { type: string, format: date-time }
         updated_by: { type: integer, format: int64, nullable: true }
+
+    ProductGambar:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        id_product: { type: integer, format: int64 }
+        nama_asli: { type: string }
+        mime: { type: string, enum: [image/jpeg, image/png] }
+        ukuran_byte: { type: integer, format: int64 }
+        is_thumbnail: { type: boolean }
+        created_at: { type: string, format: date-time }
+        created_by: { type: integer, format: int64 }
 
     ProductUnitKerja:
       type: object

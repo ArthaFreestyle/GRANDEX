@@ -18,7 +18,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Proyek test punya csproj sendiri; jangan ikut dikompilasi ke aplikasi. -->
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Page Remove="tests\**" />
+    <InternalsVisibleTo Include="GRANDEX.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="Assets\Fonts\*.ttf" />
+    <!-- Logo di kop invoice PDF; dibaca lewat stream supaya pembuat PDF tidak bergantung pada Application WPF. -->
+    <EmbeddedResource Include="Assets\Logo\grand.png" LogicalName="GRANDEX.Logo.png" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

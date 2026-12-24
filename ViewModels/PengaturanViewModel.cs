@@ -146,7 +146,7 @@ public partial class PengaturanViewModel(PengaturanKasir pengaturan, IPrinterStr
         try
         {
             await printer.CetakAsync(nama, KertasTerpilih, new Struk(
-                "GRANDEX", "Tes printer", "TES", Waktu.Label(DateTimeOffset.UtcNow), "-",
+                "GRANDEX", "Tes printer", "TES", Waktu.Label(DateTimeOffset.UtcNow), "-", null,
                 [new BarisStruk("Contoh barang", "1 pcs", "10.000", "10.000")],
                 [("Subtotal", "Rp 10.000")], "Rp 10.000", [("Tunai", "Rp 10.000"), ("Kembalian", "Rp 0")]));
             Tampilkan($"Struk tes dikirim ke {nama}.", galat: false);

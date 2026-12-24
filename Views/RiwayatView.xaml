@@ -11,6 +11,8 @@
              IsVisibleChanged="OnTampil">
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding TutupCommand}" />
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding CetakStrukCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SimpanInvoiceCommand}" />
     </UserControl.InputBindings>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -179,6 +181,28 @@
                                                 Visibility="{Binding Dibatalkan, Converter={StaticResource BoolKeVisibility}}">
                                             <TextBlock Style="{StaticResource Teks.Caption}" Foreground="{StaticResource TextDanger}" TextWrapping="Wrap" Text="{Binding AlasanBatal}" />
                                         </Border>
+                                        <WrapPanel Margin="0,12,0,0"
+                                                   Visibility="{Binding DataContext.BisaCetak, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolKeVisibility}}">
+                                            <Button Style="{StaticResource Chip}" Margin="0,0,8,0" ui:Ramah.Ikon="{StaticResource Ikon.Printer}" Content="Cetak ulang struk"
+                                                    ToolTip="Cetak salinan struk (Ctrl+P)"
+                                                    Command="{Binding DataContext.CetakStrukCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                            <Button Style="{StaticResource Chip}" ui:Ramah.Ikon="{StaticResource Ikon.Dokumen}" Content="Invoice PDF"
+                                                    ToolTip="Simpan invoice A4 sebagai PDF lalu buka (Ctrl+S)"
+                                                    Command="{Binding DataContext.SimpanInvoiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                        </WrapPanel>
+                                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                                   Text="{Binding DataContext.StatusCetak, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   Visibility="{Binding DataContext.AdaStatusCetak, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolKeVisibility}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Teks.Caption}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataContext.StatusCetakGalat, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource TextDanger}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </StackPanel>
 
                                     <Border DockPanel.Dock="Bottom" Padding="0,12,0,0" BorderBrush="{StaticResource BorderStrong}" BorderThickness="0,1,0,0">
@@ -189,7 +213,7 @@
                                             </DockPanel>
                                             <DockPanel Margin="0,0,0,6" Visibility="{Binding AdaDiskon, Converter={StaticResource BoolKeVisibility}}">
                                                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding Diskon}" />
-                                                <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="Diskon" />
+                                                <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="Diskon nota" />
                                             </DockPanel>
                                             <DockPanel Margin="0,0,0,6">
                                                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding Ppn}" />

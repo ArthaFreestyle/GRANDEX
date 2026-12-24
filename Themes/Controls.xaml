@@ -130,6 +130,13 @@
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{StaticResource SurfaceSunken}" />
             </Trigger>
+            <!-- Tombol mode keypad (Jumlah, % Diskon, Harga) yang sedang aktif. -->
+            <Trigger Property="ui:Ramah.Terpilih" Value="True">
+                <Setter Property="Background" Value="{StaticResource BrandTintSoft}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Brand}" />
+                <Setter Property="Foreground" Value="{StaticResource BrandInk}" />
+                <Setter Property="AutomationProperties.ItemStatus" Value="Terpilih" />
+            </Trigger>
         </Style.Triggers>
     </Style>
 

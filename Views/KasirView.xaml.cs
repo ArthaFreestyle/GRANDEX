@@ -34,7 +34,9 @@ public partial class KasirView : UserControl
 
     private void FokusKeCari() => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
     {
-        if (Kasir is { ModeFokus: true, IsSukses: false, Riwayat.Terbuka: false, Pengaturan.Terbuka: false }) KotakCari.Focus();
+        // Saat memilih pelanggan BON, kasir mengetik di kolom cari pelanggan, jadi fokusnya jangan direbut.
+        if (Kasir is { ModeFokus: true, IsSukses: false, IsBonBayar: false, Riwayat.Terbuka: false, Pengaturan.Terbuka: false, Pelunasan.Terbuka: false })
+            KotakCari.Focus();
     });
 
     private void OnPerluFokus(object sender, RoutedEventArgs e) => FokusKeCari();
@@ -46,6 +48,50 @@ public partial class KasirView : UserControl
     }
 
     private void OnMouseUp(object sender, MouseButtonEventArgs e) => FokusKeCari();
+
+    // ---------- Tombol pintas ----------
+
+    /// <summary>
+    /// F2 cari, F3 riwayat, F4 bayar lalu selesai, F5 diskon nota, F6–F8 metode bayar, F9 pelunasan BON,
+    /// Esc kembali, Ctrl+P cetak struk, Ctrl+S invoice PDF.
+    /// </summary>
+    private void OnTombolPintas(object sender, KeyEventArgs e)
+    {
+        // Riwayat, pelunasan dan pengaturan menangani tombolnya sendiri; keranjang di belakangnya tidak boleh ikut berubah.
+        if (Kasir is not { } k || k.Riwayat.Terbuka || k.Pengaturan.Terbuka || k.Pelunasan.Terbuka || e.IsRepeat) return;
+
+        var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
+        var tanpa = Keyboard.Modifiers == ModifierKeys.None;
+        ICommand? perintah = (e.Key, tanpa, ctrl) switch
+        {
+            (Key.F3, true, _) => k.Riwayat.BukaCommand,
+            (Key.F9, true, _) => k.Pelunasan.BukaCommand,
+            (Key.F4, true, _) => k.IsJual ? k.BayarCommand : k.IsBayar ? k.SelesaiCommand : null,
+            (Key.F5, true, _) => k.AturDiskonNotaCommand,
+            (Key.F6, true, _) when k.IsBayar => k.PilihTunaiCommand,
+            (Key.F7, true, _) when k.IsBayar => k.PilihQrisCommand,
+            (Key.F8, true, _) when k.IsBayar => k.PilihBonCommand,
+            (Key.Escape, true, _) => k.IsBayar ? k.BatalBayarCommand : k.IsSukses ? k.TransaksiBaruCommand : null,
+            (Key.P, _, true) when k.IsSukses => k.CetakStrukCommand,
+            (Key.S, _, true) when k.IsSukses => k.SimpanInvoiceCommand,
+            _ => null,
+        };
+
+        if (e.Key == Key.F2 && tanpa && k.IsJual)
+        {
+            KotakCari.Focus();
+            KotakCari.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (perintah is null) return;
+        e.Handled = true;
+        if (!perintah.CanExecute(null)) return;
+        perintah.Execute(null);
+
+        if (e.Key == Key.F8) Dispatcher.BeginInvoke(DispatcherPriority.Input, () => KotakPelanggan.Focus());
+        else if (e.Key == Key.Escape) FokusKeCari();
+    }
 
     // ---------- Kolom jumlah ----------
 
