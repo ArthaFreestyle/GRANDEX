@@ -39,8 +39,15 @@
                             </StackPanel>
                         </DockPanel>
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" Text="{Binding Nota}" />
-                            <TextBlock Style="{StaticResource Teks.Kuat}" Text="Keranjang" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Chip}" Height="36" Padding="12,0" Margin="8,0,0,0" Content="Tahan"
+                                    Command="{Binding TahanCommand}" ToolTip="Sisihkan keranjang ini dan layani pembeli berikutnya (F10)" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Chip}" Height="36" Padding="12,0" Margin="8,0,0,0" Content="{Binding Parkir.JumlahLabel}"
+                                    Command="{Binding Parkir.BukaCommand}" ToolTip="Lanjutkan atau buang nota yang ditahan (F10 saat keranjang kosong)"
+                                    Visibility="{Binding Parkir.AdaNota, Converter={StaticResource BoolKeVisibility}}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Teks.Kuat}" Text="Keranjang" />
+                                <TextBlock Style="{StaticResource Teks.Caption}" TextTrimming="CharacterEllipsis" Text="{Binding Nota}" />
+                            </StackPanel>
                         </DockPanel>
                     </StackPanel>
                 </Border>
@@ -353,7 +360,7 @@
                                     Content="{Binding SelesaiLabel}" Command="{Binding SelesaiCommand}" ToolTip="F4" />
                             <Button Style="{StaticResource Tombol.Tersier}" Margin="0,8,0,0" Content="Kembali ke keranjang" Command="{Binding BatalBayarCommand}" ToolTip="Esc" />
                         </StackPanel>
-                        <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,8,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                        <TextBlock Style="{StaticResource Teks.Caption}" FontSize="12" Margin="0,8,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    Text="{Binding PintasanLabel}" />
                     </StackPanel>
                 </Border>
@@ -540,6 +547,8 @@
                            Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
         <views:PelunasanView Grid.ColumnSpan="3" DataContext="{Binding Pelunasan}" IsVisibleChanged="OnLapisanTampil"
                              Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
+        <views:ParkirView Grid.ColumnSpan="3" DataContext="{Binding Parkir}" IsVisibleChanged="OnLapisanTampil"
+                          Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
         <views:PengaturanView Grid.ColumnSpan="3" DataContext="{Binding Pengaturan}" IsVisibleChanged="OnLapisanTampil"
                               Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
     </Grid>

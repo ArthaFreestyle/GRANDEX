@@ -33,6 +33,16 @@ public partial class RiwayatViewModel(
     public IReadOnlyList<PilihanFilter<string>> Status { get; } =
         [new("Selesai", "POSTED", true), new("Dibatalkan", "BATAL")];
 
+    /// <summary>Server belum membedakan QRIS dari tunai, jadi keduanya satu pilihan.</summary>
+    public IReadOnlyList<PilihanFilter<string?>> Pembayaran { get; } =
+        [new("Semua pembayaran", null, true), new("Tunai & QRIS", "TUNAI"), new("BON", "KREDIT")];
+
+    public IReadOnlyList<PilihanFilter<string?>> StatusBayar { get; } =
+        [new("Semua BON", null, true), new("Belum dibayar", "BELUM"), new("Dibayar sebagian", "SEBAGIAN"), new("Lunas", "LUNAS")];
+
+    /// <summary>Hanya BON yang bisa belum lunas, dan nota batal tidak lagi ditagih.</summary>
+    public bool TampilStatusBayar => Terpakai(Pembayaran) == "KREDIT" && Terpakai(Status) == "POSTED";
+
     public ObservableCollection<NotaRiwayatViewModel> Nota { get; } = [];
     public string? NamaRuang => sesi.Ruang?.NamaRuang;
 
@@ -70,6 +80,8 @@ public partial class RiwayatViewModel(
         Cari = "";
         Pilih(Periode, Periode[0]);
         Pilih(Status, Status[0]);
+        Pilih(Pembayaran, Pembayaran[0]);
+        SesuaikanStatusBayar();
         OnPropertyChanged(nameof(NamaRuang));
         Terbuka = true;
         return MuatAsync();
@@ -101,8 +113,33 @@ public partial class RiwayatViewModel(
     private Task PilihStatusAsync(PilihanFilter<string> pilihan)
     {
         Pilih(Status, pilihan);
+        SesuaikanStatusBayar();
         return MuatAsync();
     }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task PilihPembayaranAsync(PilihanFilter<string?> pilihan)
+    {
+        Pilih(Pembayaran, pilihan);
+        SesuaikanStatusBayar();
+        return MuatAsync();
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task PilihStatusBayarAsync(PilihanFilter<string?> pilihan)
+    {
+        Pilih(StatusBayar, pilihan);
+        return MuatAsync();
+    }
+
+    /// <summary>Pilihan yang sedang disembunyikan tidak boleh diam-diam tetap menyaring daftar.</summary>
+    private void SesuaikanStatusBayar()
+    {
+        if (!TampilStatusBayar) Pilih(StatusBayar, StatusBayar[0]);
+        OnPropertyChanged(nameof(TampilStatusBayar));
+    }
+
+    private static T Terpakai<T>(IEnumerable<PilihanFilter<T>> semua) => semua.First(p => p.Terpilih).Nilai;
 
     private static void Pilih<T>(IEnumerable<PilihanFilter<T>> semua, PilihanFilter<T> pilihan)
     {
@@ -158,10 +195,11 @@ public partial class RiwayatViewModel(
     {
         var ruang = sesi.Ruang ?? throw new InvalidOperationException("Ruang belum dipilih");
         // Orang yang mencari nomor nota biasanya tidak ingat tanggalnya, jadi periode diabaikan.
-        var hari = MencariSemuaTanggal ? null : Periode.First(p => p.Terpilih).Nilai;
+        var hari = MencariSemuaTanggal ? null : Terpakai(Periode);
         var hariIni = Waktu.HariIni;
-        return new FilterRiwayat(ruang.Id, Status.First(s => s.Terpilih).Nilai, Cari.Trim(),
-            hari is { } n ? hariIni.AddDays(1 - n) : null, hari is null ? null : hariIni);
+        return new FilterRiwayat(ruang.Id, Terpakai(Status), Cari.Trim(),
+            hari is { } n ? hariIni.AddDays(1 - n) : null, hari is null ? null : hariIni,
+            Terpakai(Pembayaran), Terpakai(StatusBayar));
     }
 
     // ---------- Isi nota ----------

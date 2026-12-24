@@ -40,6 +40,7 @@ public partial class MainViewModel : ObservableObject
         _kasir.Riwayat.Tutup();
         _kasir.Pengaturan.Tutup();
         _kasir.Pelunasan.Tutup();
+        _kasir.Parkir.Tutup();
 
         Halaman = _kasir;
     }
