@@ -312,6 +312,9 @@ public partial class KasirViewModel : ObservableObject
     public string PpnLabel => Format.Rupiah(Ppn);
     public string TotalLabel => Format.Rupiah(Total);
 
+    /// <summary>Tanpa "Rp", yang di keranjang ditulis terpisah di tepi kiri.</summary>
+    public string TotalAngka => Format.Angka(Total);
+
     internal bool Tersedia(Produk produk) =>
         produk.Satuan is [var satuan, ..] && SisaDasar(produk) >= satuan.Faktor;
 

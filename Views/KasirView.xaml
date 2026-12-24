@@ -70,10 +70,17 @@
                             <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="{Binding PpnJudul}" />
                         </DockPanel>
                         <Border Padding="0,6,0,0" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Angka}" FontSize="34" LineHeight="42" Text="{Binding TotalLabel}" />
-                                <TextBlock Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="Total" />
-                            </DockPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Teks.Uang}" Text="Total" />
+                                <!-- Selebar kolom supaya terbaca dari jauh; hanya total yang sangat panjang yang mengecil. -->
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource Teks.Angka}" FontSize="34" LineHeight="42" Margin="0,0,12,7" VerticalAlignment="Bottom" Text="Rp" />
+                                    <Viewbox Height="68" StretchDirection="DownOnly" HorizontalAlignment="Right">
+                                        <TextBlock Style="{StaticResource Teks.Angka}" FontSize="58" LineHeight="68" Text="{Binding TotalAngka}"
+                                                   AutomationProperties.Name="{Binding TotalLabel}" />
+                                    </Viewbox>
+                                </DockPanel>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </Border>
