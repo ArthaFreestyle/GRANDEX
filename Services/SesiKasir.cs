@@ -4,20 +4,42 @@ using GRANDEX.Models;
 
 namespace GRANDEX.Services;
 
-/// <summary>Sesi login yang sedang berjalan. Hanya di memori: menutup aplikasi berarti harus masuk lagi.</summary>
-public class SesiKasir(AuthApi auth)
+/// <summary>
+/// Sesi login yang sedang berjalan. Disimpan terenkripsi supaya aplikasi yang ditutup lalu dibuka lagi
+/// tidak meminta kredensial, tetapi paling lama <see cref="Masa"/> sejak kredensial terakhir diketik.
+/// </summary>
+public class SesiKasir(AuthApi auth, ISimpananSesi simpanan) : IDisposable
 {
+    /// <summary>Kira-kira satu hari kerja dengan dua shift; setelah itu kredensial harus diketik lagi.</summary>
+    public static readonly TimeSpan Masa = TimeSpan.FromHours(18);
+
     private static readonly TimeSpan Cadangan = TimeSpan.FromMinutes(1);
 
     private readonly SemaphoreSlim _kunci = new(1, 1);
+    private readonly object _kunciBatas = new();
     private LoginResult? _login;
     private string? _refreshToken;
     private long? _idUserRole;
+    private Ruang? _ruang;
+    private DateTimeOffset? _batas;
+    private Timer? _timerBatas;
+
+    /// <summary>Jam yang dipakai; diganti di test.</summary>
+    internal Func<DateTimeOffset> Jam { get; set; } = () => DateTimeOffset.UtcNow;
 
     public User? User => _login?.User;
-    public Ruang? Ruang { get; set; }
 
-    /// <summary>Token tidak bisa diperbarui lagi. Bisa dipanggil dari luar thread UI.</summary>
+    public Ruang? Ruang
+    {
+        get => _ruang;
+        set
+        {
+            _ruang = value;
+            Simpan();
+        }
+    }
+
+    /// <summary>Token tidak bisa diperbarui lagi, atau masa sesi habis. Bisa dipanggil dari luar thread UI.</summary>
     public event Action? Berakhir;
 
     public async Task<LoginResult> MasukAsync(string username, string password)
@@ -25,7 +47,52 @@ public class SesiKasir(AuthApi auth)
         var hasil = await auth.LoginAsync(username, password);
         _refreshToken = hasil.RefreshToken;
         _idUserRole = hasil.Aktif?.IdUserRole;
-        return _login = hasil;
+        _ruang = null;
+        _login = hasil;
+        AturBatas(Jam() + Masa);
+        Simpan();
+        return hasil;
+    }
+
+    /// <summary>
+    /// Lanjutkan sesi yang tersimpan dari kali terakhir aplikasi dibuka.
+    /// </summary>
+    /// <returns>null kalau tidak ada sesi yang masih berlaku; kasir harus masuk lagi.</returns>
+    /// <exception cref="ApiException">Server tidak terjangkau. Sesi tersimpan dibiarkan untuk dicoba lagi.</exception>
+    public async Task<LoginResult?> PulihkanAsync()
+    {
+        if (simpanan.Baca() is not { } tersimpan) return null;
+        if (tersimpan.BerlakuSampai <= Jam())
+        {
+            simpanan.Hapus();
+            return null;
+        }
+
+        await _kunci.WaitAsync();
+        try
+        {
+            var hasil = await auth.RefreshAsync(tersimpan.RefreshToken);
+            _refreshToken = hasil.RefreshToken; // yang lama sudah hangus di server
+            _idUserRole = tersimpan.IdUserRole ?? hasil.Aktif?.IdUserRole;
+            _ruang = tersimpan.Ruang;
+            _login = hasil;
+            AturBatas(tersimpan.BerlakuSampai);
+            Simpan();
+
+            if (hasil.Aktif is null && _idUserRole is { } grant)
+                _login = await auth.GantiKonteksAsync(hasil.Token, grant);
+            return _login;
+        }
+        catch (ApiException e) when (Ditolak(e))
+        {
+            // Refresh token kedaluwarsa, dicabut, atau akunnya dinonaktifkan.
+            Hapus();
+            return null;
+        }
+        finally
+        {
+            _kunci.Release();
+        }
     }
 
     public async Task PilihKonteksAsync(long idUserRole)
@@ -33,6 +100,7 @@ public class SesiKasir(AuthApi auth)
         var token = _login?.Token ?? throw SesiHabis();
         _login = await auth.GantiKonteksAsync(token, idUserRole);
         _idUserRole = idUserRole;
+        Simpan();
     }
 
     public async Task KeluarAsync()
@@ -53,7 +121,12 @@ public class SesiKasir(AuthApi auth)
     public Task<string> AmbilTokenAsync()
     {
         var login = _login ?? throw SesiHabis();
-        return login.ExpiresAt - DateTimeOffset.UtcNow > Cadangan
+        if (_batas is { } batas && Jam() >= batas)
+        {
+            Akhiri();
+            throw SesiHabis();
+        }
+        return login.ExpiresAt - Jam() > Cadangan
             ? Task.FromResult(login.Token)
             : PerbaruiTokenAsync(login.Token);
     }
@@ -70,14 +143,14 @@ public class SesiKasir(AuthApi auth)
             var hasil = await auth.RefreshAsync(_refreshToken).ConfigureAwait(false);
             _refreshToken = hasil.RefreshToken; // sekali pakai: simpan sebelum langkah berikutnya
             _login = hasil;
+            Simpan();
 
             // Token hasil refresh bisa terbit tanpa konteks kalau akun punya beberapa wewenang.
             if (hasil.Aktif is null && _idUserRole is { } grant)
                 _login = await auth.GantiKonteksAsync(hasil.Token, grant).ConfigureAwait(false);
             return _login.Token;
         }
-        catch (ApiException e) when (e.Status is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized
-                                         or HttpStatusCode.Forbidden)
+        catch (ApiException e) when (Ditolak(e))
         {
             Hapus();
             Berakhir?.Invoke();
@@ -89,12 +162,73 @@ public class SesiKasir(AuthApi auth)
         }
     }
 
+    public void Dispose()
+    {
+        _timerBatas?.Dispose();
+        _kunci.Dispose();
+    }
+
+    // ---------- Masa sesi ----------
+
+    private void AturBatas(DateTimeOffset batas)
+    {
+        lock (_kunciBatas)
+        {
+            _batas = batas;
+            _timerBatas?.Dispose();
+            // Timer .NET dibatasi sekitar 49 hari; 18 jam jauh di bawahnya.
+            var sisa = batas - Jam();
+            _timerBatas = new Timer(_ => Akhiri(), null, sisa > TimeSpan.Zero ? sisa : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    /// <summary>Masa sesi habis: kasir harus mengetik kredensial lagi. Refresh token dicabut di server.</summary>
+    private void Akhiri()
+    {
+        var refresh = _refreshToken;
+        if (_login is null) return;
+        Hapus();
+        Berakhir?.Invoke();
+        if (refresh is not null) _ = CabutAsync(refresh);
+    }
+
+    private async Task CabutAsync(string refresh)
+    {
+        try
+        {
+            await auth.LogoutAsync(refresh).ConfigureAwait(false);
+        }
+        catch (ApiException)
+        {
+            // Dibiarkan kedaluwarsa sendiri di server.
+        }
+    }
+
+    // ---------- Simpanan ----------
+
+    private void Simpan()
+    {
+        if (_login is null || _refreshToken is null || _batas is not { } batas) return;
+        simpanan.Simpan(new SesiTersimpan(_refreshToken, _idUserRole, _login.User, _ruang, batas));
+    }
+
     private void Hapus()
     {
+        lock (_kunciBatas)
+        {
+            _timerBatas?.Dispose();
+            _timerBatas = null;
+            _batas = null;
+        }
         _login = null;
         _refreshToken = null;
         _idUserRole = null;
+        // Ruang sengaja dibiarkan: layar kasir di belakang masih membacanya sampai kasir masuk lagi.
+        simpanan.Hapus();
     }
+
+    private static bool Ditolak(ApiException e) =>
+        e.Status is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
 
     private static ApiException SesiHabis() =>
         new("Sesi habis. Masuk lagi untuk melanjutkan.", HttpStatusCode.Unauthorized);

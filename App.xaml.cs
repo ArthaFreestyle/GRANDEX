@@ -20,6 +20,7 @@ public partial class App : Application
             ContentRootPath = AppContext.BaseDirectory
         });
 
+        builder.Services.AddSingleton<ISimpananSesi>(new SimpananSesiBerkas(SimpananSesiBerkas.BerkasBawaan));
         builder.Services.AddGrandErp(builder.Configuration["Api:BaseUrl"]
             ?? throw new InvalidOperationException("Api:BaseUrl belum diisi di appsettings.json"));
         builder.Services.AddSingleton<MasukViewModel>();
@@ -42,6 +43,8 @@ public partial class App : Application
 
         _host.Start();
         _host.Services.GetRequiredService<MainWindow>().Show();
+        // Sesi dari kali terakhir aplikasi dibuka, kalau belum lewat masanya.
+        _host.Services.GetRequiredService<MasukViewModel>().PulihkanCommand.Execute(null);
     }
 
     protected override void OnExit(ExitEventArgs e)
