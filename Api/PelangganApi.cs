@@ -13,6 +13,9 @@ public interface IPelangganApi
 
     /// <summary>Jumlah sisa tagihan seluruh nota KREDIT pelanggan yang masih terbuka.</summary>
     Task<decimal> PiutangAsync(long idPelanggan, CancellationToken ct);
+
+    /// <summary>Nota KREDIT yang masih punya sisa, urut dari yang paling lama.</summary>
+    Task<IReadOnlyList<PiutangPelanggan>> NotaTerbukaAsync(long idPelanggan, CancellationToken ct);
 }
 
 public class PelangganApi(ErpHttp http) : IPelangganApi
@@ -30,6 +33,8 @@ public class PelangganApi(ErpHttp http) : IPelangganApi
         (await http.KirimAsync<Pelanggan>(HttpMethod.Post, Path, new PelangganBaru(nama))).Data;
 
     public async Task<decimal> PiutangAsync(long idPelanggan, CancellationToken ct) =>
-        (await http.AmbilSemuaAsync<PiutangPelanggan>($"{Path}/{idPelanggan}/piutang", ct))
-        .Sum(p => ErpHttp.Desimal(p.SisaPiutang));
+        (await NotaTerbukaAsync(idPelanggan, ct)).Sum(p => ErpHttp.Desimal(p.SisaPiutang));
+
+    public async Task<IReadOnlyList<PiutangPelanggan>> NotaTerbukaAsync(long idPelanggan, CancellationToken ct) =>
+        await http.AmbilSemuaAsync<PiutangPelanggan>($"{Path}/{idPelanggan}/piutang", ct);
 }

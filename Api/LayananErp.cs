@@ -25,6 +25,7 @@ public static class LayananErp
         services.AddSingleton<IProdukApi, ProdukApi>();
         services.AddSingleton<IPenjualanApi, PenjualanApi>();
         services.AddSingleton<IPelangganApi, PelangganApi>();
+        services.AddSingleton<IPenerimaanApi, PenerimaanApi>();
         return services;
     }
 }

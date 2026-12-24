@@ -31,6 +31,8 @@
                                     Command="{Binding BukaPengaturanCommand}" AutomationProperties.Name="Pengaturan" ToolTip="Pengaturan PPN dan printer" />
                             <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" ui:Ramah.Ikon="{StaticResource Ikon.Riwayat}"
                                     Command="{Binding Riwayat.BukaCommand}" AutomationProperties.Name="Riwayat penjualan" ToolTip="Riwayat penjualan (F3)" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" ui:Ramah.Ikon="{StaticResource Ikon.Uang}"
+                                    Command="{Binding Pelunasan.BukaCommand}" AutomationProperties.Name="Pelunasan BON" ToolTip="Terima pelunasan BON (F9)" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource Teks.Kuat}" TextTrimming="CharacterEllipsis" Text="{Binding NamaKasir}" />
                                 <TextBlock Style="{StaticResource Teks.Caption}" TextTrimming="CharacterEllipsis" Text="{Binding NamaRuang}" />
@@ -536,6 +538,8 @@
 
         <views:RiwayatView Grid.ColumnSpan="3" DataContext="{Binding Riwayat}" IsVisibleChanged="OnLapisanTampil"
                            Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
+        <views:PelunasanView Grid.ColumnSpan="3" DataContext="{Binding Pelunasan}" IsVisibleChanged="OnLapisanTampil"
+                             Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
         <views:PengaturanView Grid.ColumnSpan="3" DataContext="{Binding Pengaturan}" IsVisibleChanged="OnLapisanTampil"
                               Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
     </Grid>

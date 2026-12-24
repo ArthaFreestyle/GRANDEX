@@ -28,6 +28,7 @@ public partial class App : Application
         builder.Services.AddSingleton<IInvoicePdf, InvoicePdfWindows>();
         builder.Services.AddSingleton<PengaturanViewModel>();
         builder.Services.AddSingleton<RiwayatViewModel>();
+        builder.Services.AddSingleton<PelunasanViewModel>();
         builder.Services.AddSingleton<KasirViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();

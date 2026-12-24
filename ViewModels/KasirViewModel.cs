@@ -79,7 +79,7 @@ public partial class KasirViewModel : ObservableObject
     public KasirViewModel(
         IProdukApi produkApi, IPenjualanApi penjualanApi, IPelangganApi pelangganApi, SesiKasir sesi,
         PengaturanKasir pengaturan, IPrinterStruk printer, IInvoicePdf invoice, RiwayatViewModel riwayat,
-        PengaturanViewModel formulirPengaturan)
+        PengaturanViewModel formulirPengaturan, PelunasanViewModel pelunasan)
     {
         _invoice = invoice;
         _produkApi = produkApi;
@@ -98,6 +98,7 @@ public partial class KasirViewModel : ObservableObject
         Riwayat = riwayat;
         Pengaturan = formulirPengaturan;
         Pengaturan.Disimpan += Segarkan;
+        Pelunasan = pelunasan;
         _timerPesan = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2200) };
         _timerPesan.Tick += (_, _) =>
         {
@@ -112,6 +113,7 @@ public partial class KasirViewModel : ObservableObject
 
     public RiwayatViewModel Riwayat { get; }
     public PengaturanViewModel Pengaturan { get; }
+    public PelunasanViewModel Pelunasan { get; }
 
     /// <summary>Setelah pembayaran dimulai, total yang sudah disebut ke pembeli tidak boleh bergeser.</summary>
     [RelayCommand]

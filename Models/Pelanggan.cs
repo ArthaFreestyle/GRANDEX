@@ -6,6 +6,7 @@ public record Pelanggan(
     long Id, string? Kode, string Nama, string? Telepon, string? Alamat, bool IsAktif, string? PlafonKredit = null);
 
 /// <summary>Satu nota KREDIT yang masih punya sisa tagihan.</summary>
-public record PiutangPelanggan(long IdPenjualan, string Nomor, string Total, string SisaPiutang);
+public record PiutangPelanggan(
+    long IdPenjualan, string Nomor, string Total, string SisaPiutang, DateTimeOffset? Tanggal = null);
 
 public record PelangganBaru(string Nama);

@@ -35,7 +35,7 @@ public partial class KasirView : UserControl
     private void FokusKeCari() => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
     {
         // Saat memilih pelanggan BON, kasir mengetik di kolom cari pelanggan, jadi fokusnya jangan direbut.
-        if (Kasir is { ModeFokus: true, IsSukses: false, IsBonBayar: false, Riwayat.Terbuka: false, Pengaturan.Terbuka: false })
+        if (Kasir is { ModeFokus: true, IsSukses: false, IsBonBayar: false, Riwayat.Terbuka: false, Pengaturan.Terbuka: false, Pelunasan.Terbuka: false })
             KotakCari.Focus();
     });
 
@@ -52,19 +52,20 @@ public partial class KasirView : UserControl
     // ---------- Tombol pintas ----------
 
     /// <summary>
-    /// F2 cari, F3 riwayat, F4 bayar lalu selesai, F5 diskon nota, F6–F8 metode bayar,
+    /// F2 cari, F3 riwayat, F4 bayar lalu selesai, F5 diskon nota, F6–F8 metode bayar, F9 pelunasan BON,
     /// Esc kembali, Ctrl+P cetak struk, Ctrl+S invoice PDF.
     /// </summary>
     private void OnTombolPintas(object sender, KeyEventArgs e)
     {
-        // Riwayat dan pengaturan menangani tombolnya sendiri; keranjang di belakangnya tidak boleh ikut berubah.
-        if (Kasir is not { } k || k.Riwayat.Terbuka || k.Pengaturan.Terbuka || e.IsRepeat) return;
+        // Riwayat, pelunasan dan pengaturan menangani tombolnya sendiri; keranjang di belakangnya tidak boleh ikut berubah.
+        if (Kasir is not { } k || k.Riwayat.Terbuka || k.Pengaturan.Terbuka || k.Pelunasan.Terbuka || e.IsRepeat) return;
 
         var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         var tanpa = Keyboard.Modifiers == ModifierKeys.None;
         ICommand? perintah = (e.Key, tanpa, ctrl) switch
         {
             (Key.F3, true, _) => k.Riwayat.BukaCommand,
+            (Key.F9, true, _) => k.Pelunasan.BukaCommand,
             (Key.F4, true, _) => k.IsJual ? k.BayarCommand : k.IsBayar ? k.SelesaiCommand : null,
             (Key.F5, true, _) => k.AturDiskonNotaCommand,
             (Key.F6, true, _) when k.IsBayar => k.PilihTunaiCommand,
