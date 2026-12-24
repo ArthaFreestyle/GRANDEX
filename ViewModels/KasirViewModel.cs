@@ -23,7 +23,8 @@ public record PilihanPelanggan(Pelanggan Pelanggan, bool Terpilih)
 }
 
 /// <summary>Apa yang diubah oleh angka di keypad saat menyusun keranjang.</summary>
-public enum ModePad { Jumlah, Diskon, Harga }
+/// <remarks>Tiga yang pertama untuk baris terpilih; DiskonNota untuk seluruh nota, dalam rupiah.</remarks>
+public enum ModePad { Jumlah, Diskon, Harga, DiskonNota }
 
 /// <param name="Kode">Angka, "C", "Del", atau nama <see cref="ModePad"/>.</param>
 public record TombolPad(string Kode, string Label, bool IsMode = false, bool Terpilih = false);
@@ -39,6 +40,7 @@ public partial class KasirViewModel : ObservableObject
     private readonly SesiKasir _sesi;
     private readonly PengaturanKasir _pengaturan;
     private readonly IPrinterStruk _printer;
+    private readonly IInvoicePdf _invoice;
     private readonly DispatcherTimer _timerPesan;
     private IReadOnlyList<ProdukItemViewModel> _semuaProduk = [];
     private DateTime _katalogDimuat;
@@ -55,10 +57,15 @@ public partial class KasirViewModel : ObservableObject
     private ModePad _mode = ModePad.Jumlah;
     private MetodeBayar _metode;
     private Pelanggan? _pelanggan;
+    private PosisiKredit? _kredit;
+    private CancellationTokenSource? _kreditBatal;
     private IReadOnlyList<Pelanggan> _hasilPelanggan = [];
     private CancellationTokenSource? _cariPelangganBatal;
     private readonly DispatcherTimer _timerCariPelanggan;
     private decimal _uang;
+
+    /// <summary>Diskon nota yang diketik; yang berlaku dipotong ke subtotal, lihat <see cref="HitungNota"/>.</summary>
+    private decimal _diskonNota;
     private string? _statusCetak;
     private bool _menyimpan;
     private bool _statusBelumPasti;
@@ -71,9 +78,10 @@ public partial class KasirViewModel : ObservableObject
 
     public KasirViewModel(
         IProdukApi produkApi, IPenjualanApi penjualanApi, IPelangganApi pelangganApi, SesiKasir sesi,
-        PengaturanKasir pengaturan, IPrinterStruk printer, RiwayatViewModel riwayat,
+        PengaturanKasir pengaturan, IPrinterStruk printer, IInvoicePdf invoice, RiwayatViewModel riwayat,
         PengaturanViewModel formulirPengaturan)
     {
+        _invoice = invoice;
         _produkApi = produkApi;
         _penjualanApi = penjualanApi;
         _pelangganApi = pelangganApi;
@@ -276,17 +284,21 @@ public partial class KasirViewModel : ObservableObject
     public bool Kosong => Baris.Count == 0;
 
     public decimal Subtotal => Baris.Sum(b => b.Subtotal);
-    public decimal Ppn => _pengaturan.Pilihan is { PungutPpn: true, TarifPpn: var tarif }
-        ? Math.Round(Subtotal * tarif / 100, MidpointRounding.AwayFromZero)
-        : 0;
+
+    private RingkasanNota Ringkasan => HitungNota.Hitung(Subtotal, _diskonNota,
+        _pengaturan.Pilihan is { PungutPpn: true, TarifPpn: var tarif } ? tarif : null);
+
+    public decimal DiskonNota => Ringkasan.DiskonNota;
+    public decimal Ppn => Ringkasan.Ppn;
     public string PpnJudul => _pengaturan.Pilihan is { PungutPpn: true, TarifPpn: var tarif }
         ? $"PPN {Format.Angka(tarif)}%"
         : "PPN tidak dipungut";
 
     /// <summary>Yang dibayar pembeli, selalu rupiah utuh.</summary>
-    public decimal Total => Math.Round(Subtotal + Ppn, MidpointRounding.AwayFromZero);
-    private decimal Pembulatan => Total - Subtotal - Ppn;
+    public decimal Total => Ringkasan.Total;
+    private decimal Pembulatan => Ringkasan.Pembulatan;
     public string SubtotalLabel => Format.Rupiah(Subtotal);
+    public string DiskonNotaLabel => DiskonNota > 0 ? "−" + Format.Rupiah(DiskonNota) : Format.Rupiah(0);
     public string PpnLabel => Format.Rupiah(Ppn);
     public string TotalLabel => Format.Rupiah(Total);
 
@@ -383,6 +395,7 @@ public partial class KasirViewModel : ObservableObject
     {
         ModePad.Diskon => "Keypad diskon %",
         ModePad.Harga => "Keypad harga satuan",
+        ModePad.DiskonNota => "Keypad diskon nota (Rp)",
         _ => "Keypad jumlah",
     };
     public string KonteksPad => IsBayar
@@ -392,8 +405,10 @@ public partial class KasirViewModel : ObservableObject
             MetodeBayar.Bon => _pelanggan is { } p ? "BON atas nama " + p.Nama : "Pilih pelanggan untuk BON",
             _ => "Uang diterima",
         }
+        : IsModeDiskonNota ? "Potongan untuk seluruh nota"
         : BarisTerpilih?.Nama ?? "Pilih barang di keranjang dulu";
     public string NilaiPad => IsBayar ? Format.Angka(IsBon ? Total : _uang)
+        : IsModeDiskonNota ? Format.Rupiah(DiskonNota)
         : BarisTerpilih is not { } baris ? "0"
         : _mode switch
         {
@@ -407,7 +422,7 @@ public partial class KasirViewModel : ObservableObject
     [RelayCommand]
     private void Tekan(string tombol)
     {
-        if (Terkunci || (!IsBayar && BarisTerpilih is null) || (IsBayar && !IsTunai)) return;
+        if (Terkunci || (!IsBayar && BarisTerpilih is null && !IsModeDiskonNota) || (IsBayar && !IsTunai)) return;
 
         // Bukan Enum.TryParse: ia juga menerima angka, sehingga "1" terbaca sebagai ModePad.Diskon.
         if (Enum.GetNames<ModePad>().Contains(tombol))
@@ -430,7 +445,7 @@ public partial class KasirViewModel : ObservableObject
         _ketikan = tombol == "Del"
             ? (_ketikan.Length > 0 ? _ketikan[..^1] : "")
             : (_ketikan + tombol).TrimStart('0');
-        var batas = IsBayar ? 9 : _mode switch { ModePad.Diskon => 3, ModePad.Harga => 9, _ => 4 };
+        var batas = IsBayar ? 9 : _mode switch { ModePad.Diskon => 3, ModePad.Harga or ModePad.DiskonNota => 9, _ => 4 };
         if (_ketikan.Length > batas) _ketikan = _ketikan[..batas];
         TerapkanKetikan(dihapus: false);
     }
@@ -442,6 +457,16 @@ public partial class KasirViewModel : ObservableObject
         if (IsBayar)
         {
             _uang = angka ?? 0;
+            Segarkan();
+            return;
+        }
+
+        if (IsModeDiskonNota)
+        {
+            // Potongan tidak bisa melebihi belanjaannya; ketikan ikut dipotong supaya angka berikutnya tidak melompat.
+            var maks = decimal.Truncate(Subtotal);
+            _diskonNota = Math.Min(angka ?? 0, maks);
+            if (angka > maks) _ketikan = maks == 0 ? "" : maks.ToString(CultureInfo.InvariantCulture);
             Segarkan();
             return;
         }
@@ -462,6 +487,20 @@ public partial class KasirViewModel : ObservableObject
                 Segarkan();
                 break;
         }
+    }
+
+    public bool IsModeDiskonNota => IsJual && _mode == ModePad.DiskonNota;
+
+    private bool BisaAturDiskonNota() => IsJual && !Kosong && !Terkunci;
+
+    /// <summary>Keypad beralih ke potongan rupiah untuk seluruh nota; memilih barang lagi kembali ke mode jumlah.</summary>
+    [RelayCommand(CanExecute = nameof(BisaAturDiskonNota))]
+    private void AturDiskonNota()
+    {
+        BarisTerpilih = null;
+        _mode = ModePad.DiskonNota;
+        _ketikan = "";
+        Segarkan();
     }
 
     // ---------- Pembayaran ----------
@@ -486,7 +525,9 @@ public partial class KasirViewModel : ObservableObject
         : _metode switch
         {
             MetodeBayar.Qris => "Sudah dibayar",
-            MetodeBayar.Bon => _pelanggan is null ? "Pilih pelanggan dulu" : "Catat sebagai BON",
+            MetodeBayar.Bon => _pelanggan is null ? "Pilih pelanggan dulu"
+                : MelampauiPlafon ? "Melebihi plafon kredit"
+                : "Catat sebagai BON",
             _ => "Selesaikan pembayaran",
         };
     public string JudulSukses => IsBon ? "BON dicatat" : "Pembayaran diterima";
@@ -498,15 +539,12 @@ public partial class KasirViewModel : ObservableObject
 
     /// <summary>Uang pas, lalu pembulatan ke 50 ribu dan 100 ribu di atasnya.</summary>
     public IReadOnlyList<UangCepat> PilihanUang =>
-    [
-        .. new[] { Total, BulatkanKeAtas(Total, 50_000), BulatkanKeAtas(Total, 100_000) }
-            .Distinct()
-            .Where(n => n > 0)
-            .Select((n, i) => new UangCepat(i == 0 ? "Uang pas" : Format.Rupiah(n), n))
-    ];
+        [.. HitungNota.UangCepat(Total).Select((n, i) => new UangCepat(i == 0 ? "Uang pas" : Format.Rupiah(n), n))];
 
-    private static decimal BulatkanKeAtas(decimal nilai, decimal kelipatan) =>
-        Math.Ceiling(nilai / kelipatan) * kelipatan;
+    /// <summary>Tombol pintas yang berlaku di tahap ini, supaya kasir tidak perlu menghafalnya.</summary>
+    public string PintasanLabel => IsBayar
+        ? "F4 selesai · F6 tunai · F7 QRIS · F8 BON · Esc kembali"
+        : "F2 cari · F3 riwayat · F4 bayar · F5 diskon nota";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AdaGalatBayar))]
@@ -515,7 +553,7 @@ public partial class KasirViewModel : ObservableObject
     public bool AdaGalatBayar => GalatBayar is not null;
 
     private bool BisaBayar() => IsJual && !Kosong && !Terkunci;
-    private bool BisaSelesai() => IsBayar && !Kosong && !Kurang && (!IsBon || _pelanggan is not null);
+    private bool BisaSelesai() => IsBayar && !Kosong && !Kurang && (!IsBon || (_pelanggan is not null && !MelampauiPlafon));
 
     /// <summary>
     /// Stok diambil ulang dulu, supaya barang yang sudah dihabiskan kasir lain ketahuan
@@ -665,8 +703,62 @@ public partial class KasirViewModel : ObservableObject
     private void PilihPelanggan(PilihanPelanggan pilihan)
     {
         if (Terkunci) return;
-        _pelanggan = pilihan.Pelanggan;
+        GantiPelanggan(pilihan.Pelanggan);
+    }
+
+    private void GantiPelanggan(Pelanggan? pelanggan)
+    {
+        _pelanggan = pelanggan;
+        _kredit = null;
         GalatBayar = null;
+        Segarkan();
+        if (pelanggan is not null) _ = MuatKreditAsync(pelanggan);
+    }
+
+    // ---------- Plafon kredit ----------
+
+    public bool MemuatKredit { get; private set; }
+    public bool TampilKredit => IsBonBayar && _pelanggan is not null;
+
+    /// <summary>
+    /// Server menolak BON yang membuat piutang melampaui plafon, tanpa jalur tembus.
+    /// Kalau piutangnya belum bisa dibaca, server yang memutuskan saat posting.
+    /// </summary>
+    public bool MelampauiPlafon => _kredit is { } k && !k.Cukup(Total);
+
+    public string InfoKredit => _pelanggan is null ? ""
+        : MemuatKredit ? "Mengecek piutang pelanggan…"
+        : _kredit is not { } k ? "Piutang pelanggan belum bisa dicek. Server tetap memeriksa plafonnya."
+        : k.Plafon is not { } plafon ? $"Tanpa batas kredit · piutang berjalan {Format.Rupiah(k.Piutang)}"
+        : MelampauiPlafon
+            ? $"Melebihi plafon {Format.Rupiah(plafon)}. Piutang berjalan {Format.Rupiah(k.Piutang)}, " +
+              $"sisa {Format.Rupiah(Math.Max(0, k.Sisa!.Value))}, nota ini {TotalLabel}."
+            : $"Plafon {Format.Rupiah(plafon)} · piutang berjalan {Format.Rupiah(k.Piutang)} · sisa {Format.Rupiah(k.Sisa!.Value)}";
+
+    private async Task MuatKreditAsync(Pelanggan pelanggan)
+    {
+        _kreditBatal?.Cancel();
+        var batal = _kreditBatal = new CancellationTokenSource();
+        MemuatKredit = true;
+        Segarkan();
+        PosisiKredit? posisi = null;
+        try
+        {
+            var piutang = await _pelangganApi.PiutangAsync(pelanggan.Id, batal.Token);
+            posisi = new PosisiKredit(
+                pelanggan.PlafonKredit is { } plafon ? ErpHttp.Desimal(plafon) : null, piutang);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (ApiException)
+        {
+            // Dibiarkan kosong: kasir tetap boleh mencoba, server yang menegakkan plafon.
+        }
+        if (batal.IsCancellationRequested || _pelanggan?.Id != pelanggan.Id) return;
+        _kredit = posisi;
+        MemuatKredit = false;
         Segarkan();
     }
 
@@ -680,7 +772,8 @@ public partial class KasirViewModel : ObservableObject
         {
             var baru = await _pelangganApi.BuatAsync(nama);
             _hasilPelanggan = [baru, .. _hasilPelanggan];
-            _pelanggan = baru;
+            GantiPelanggan(baru);
+            return;
         }
         catch (ApiException e)
         {
@@ -756,6 +849,7 @@ public partial class KasirViewModel : ObservableObject
         IsBon ? _pelanggan!.Id : null,
         // Kontrak belum membedakan QRIS dari tunai; BON dicatat sebagai piutang pelanggan.
         IsBon ? "KREDIT" : "TUNAI",
+        ErpHttp.Desimal(DiskonNota),
         ErpHttp.Desimal(Ppn),
         ErpHttp.Desimal(Pembulatan),
         [
@@ -796,11 +890,13 @@ public partial class KasirViewModel : ObservableObject
     private Struk SusunStruk()
     {
         List<(string, string)> rincian = [("Subtotal", SubtotalLabel)];
+        if (DiskonNota > 0) rincian.Add(("Diskon nota", DiskonNotaLabel));
         if (_pengaturan.Pilihan.PungutPpn) rincian.Add((PpnJudul, PpnLabel));
         if (Pembulatan != 0) rincian.Add(("Pembulatan", Format.Rupiah(Pembulatan)));
 
         return new Struk(
             _sesi.Ruang!.NamaUnitKerja, _sesi.Ruang.NamaRuang, _nomorNota!, Waktu.Label(_waktuNota), NamaKasir ?? "-",
+            IsBon ? _pelanggan!.Nama : null,
             [
                 .. Baris.Select(b => new BarisStruk(
                     b.DiskonPersen > 0 ? $"{b.Produk.Nama} (diskon {Format.Angka(b.DiskonPersen)}%)" : b.Produk.Nama,
@@ -811,9 +907,32 @@ public partial class KasirViewModel : ObservableObject
             _metode switch
             {
                 MetodeBayar.Qris => [("QRIS", TotalLabel)],
-                MetodeBayar.Bon => [("BON", TotalLabel), ("Pelanggan", _pelanggan!.Nama), ("Status", "Belum dibayar")],
+                MetodeBayar.Bon => [("BON", TotalLabel), ("Status", "Belum dibayar")],
                 _ => [("Tunai", Format.Rupiah(_uang)), ("Kembalian", KembaliLabel)],
-            });
+            },
+            Total, IsBon ? StatusBayar.Belum : StatusBayar.Lunas);
+    }
+
+    /// <summary>Invoice A4 dari nota yang baru lunas, disimpan sebagai PDF lalu dibuka.</summary>
+    [RelayCommand]
+    private async Task SimpanInvoiceAsync()
+    {
+        if (!IsSukses) return;
+        var struk = SusunStruk();
+        _statusCetak = "Menyimpan invoice…";
+        Segarkan();
+        string status;
+        try
+        {
+            status = RiwayatViewModel.PesanInvoice(await _invoice.SimpanAsync(struk));
+        }
+        catch (InvoiceException e)
+        {
+            status = e.Message;
+        }
+        if (_nomorNota != struk.Nomor) return; // Kasir sudah lanjut ke transaksi berikutnya.
+        _statusCetak = status;
+        Segarkan();
     }
 
     [RelayCommand]
@@ -834,10 +953,14 @@ public partial class KasirViewModel : ObservableObject
         _statusCetak = null;
         _idDraft = null;
         _nomorNota = null;
+        _diskonNota = 0;
         Cari = "";
         // Pembeli berikutnya belum tentu ngebon: jangan sampai nota tunai ikut tercatat sebagai piutang.
         if (IsBon) _metode = MetodeBayar.Tunai;
         _pelanggan = null;
+        _kreditBatal?.Cancel();
+        _kredit = null;
+        MemuatKredit = false;
         CariPelanggan = "";
         PindahTahap(TahapKasir.Jual);
     }
@@ -872,6 +995,7 @@ public partial class KasirViewModel : ObservableObject
         foreach (var produk in _semuaProduk) produk.Segarkan();
         BayarCommand.NotifyCanExecuteChanged();
         SelesaiCommand.NotifyCanExecuteChanged();
+        AturDiskonNotaCommand.NotifyCanExecuteChanged();
         KeluarCommand.NotifyCanExecuteChanged();
     }
 }

@@ -8,11 +8,31 @@ namespace GRANDEX.Services;
 [JsonConverter(typeof(JsonStringEnumConverter<UkuranKertas>))]
 public enum UkuranKertas { Otomatis, Mm58, Mm80 }
 
-/// <summary>Isi struk yang sudah siap cetak; semua angka sudah diformat.</summary>
+/// <summary>Status pelunasan nota, dicap di invoice.</summary>
+public enum StatusBayar { Lunas, Sebagian, Belum }
+
+/// <summary>Identitas penjual di kop invoice. Semuanya boleh kosong.</summary>
+public record IdentitasUsaha(string? Alamat, string? Telepon, string? Npwp);
+
+/// <summary>Isi struk dan invoice yang sudah siap cetak; semua angka sudah diformat.</summary>
+/// <param name="Kasir">null kalau tidak diketahui, misalnya nota lama yang dicetak ulang dari riwayat.</param>
+/// <param name="Pelanggan">Hanya untuk nota BON.</param>
+/// <param name="NilaiTotal">Total sebagai angka, untuk terbilang di invoice.</param>
+/// <param name="Salinan">Dicetak ulang dari riwayat, bukan struk asli di meja kasir.</param>
 public record Struk(
-    string Toko, string Ruang, string Nomor, string Waktu, string Kasir,
+    string Toko, string Ruang, string Nomor, string Waktu, string? Kasir, string? Pelanggan,
     IReadOnlyList<BarisStruk> Barang, IReadOnlyList<(string Judul, string Nilai)> Rincian,
-    string Total, IReadOnlyList<(string Judul, string Nilai)> Pembayaran);
+    string Total, IReadOnlyList<(string Judul, string Nilai)> Pembayaran,
+    decimal NilaiTotal, StatusBayar Status, bool Salinan = false)
+{
+    /// <summary>Baris kepala nota yang terisi, berurutan.</summary>
+    public IReadOnlyList<(string Judul, string Nilai)> Kepala =>
+    [
+        ("No. nota", Nomor), ("Waktu", Waktu),
+        .. Kasir is null ? Array.Empty<(string, string)>() : [("Kasir", Kasir)],
+        .. Pelanggan is null ? Array.Empty<(string, string)>() : [("Pelanggan", Pelanggan)],
+    ];
+}
 
 /// <summary>Harga dan subtotal tanpa "Rp" supaya kolomnya ringkas.</summary>
 public record BarisStruk(string Nama, string Jumlah, string Harga, string Subtotal);
@@ -53,11 +73,13 @@ public static class DokumenStruk
 
         dokumen.Blocks.Add(Teks(struk.Toko, TextAlignment.Center, ukuran * (kolom ? 1.5 : 1.3), tebal: true));
         dokumen.Blocks.Add(Teks(struk.Ruang, TextAlignment.Center, ukuran));
+        if (struk.Salinan) dokumen.Blocks.Add(Teks("SALINAN", TextAlignment.Center, ukuran, tebal: true));
         dokumen.Blocks.Add(Garis());
         if (kolom)
-            dokumen.Blocks.Add(DuaKolom(lebar, [("No. nota", struk.Nomor), ("Waktu", struk.Waktu), ("Kasir", struk.Kasir)]));
+            dokumen.Blocks.Add(DuaKolom(lebar, struk.Kepala));
         else
-            dokumen.Blocks.Add(Teks($"{struk.Nomor}\n{struk.Waktu}\nKasir: {struk.Kasir}", TextAlignment.Left, ukuran));
+            dokumen.Blocks.Add(Teks(string.Join("\n", struk.Kepala.Select((k, i) => i < 2 ? k.Nilai : $"{k.Judul}: {k.Nilai}")),
+                TextAlignment.Left, ukuran));
         dokumen.Blocks.Add(Garis());
 
         if (kolom) dokumen.Blocks.Add(TabelBarang(lebar, struk.Barang));

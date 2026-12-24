@@ -9,7 +9,7 @@
              mc:Ignorable="d" d:DesignWidth="1194" d:DesignHeight="820"
              d:DataContext="{d:DesignInstance Type=vm:KasirViewModel}"
              Background="{StaticResource SurfaceCard}"
-             Loaded="OnLoaded" SizeChanged="OnSizeChanged" PreviewMouseLeftButtonUp="OnMouseUp">
+             Loaded="OnLoaded" SizeChanged="OnSizeChanged" PreviewMouseLeftButtonUp="OnMouseUp" PreviewKeyDown="OnTombolPintas">
     <Grid x:Name="Isi">
         <Grid.ColumnDefinitions>
             <!-- Kiri dan kanan sama lebar: tangan kiri mengatur keranjang, tangan kanan menekan keypad dan bayar. -->
@@ -30,7 +30,7 @@
                             <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" ui:Ramah.Ikon="{StaticResource Ikon.Pengaturan}"
                                     Command="{Binding BukaPengaturanCommand}" AutomationProperties.Name="Pengaturan" ToolTip="Pengaturan PPN dan printer" />
                             <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" ui:Ramah.Ikon="{StaticResource Ikon.Riwayat}"
-                                    Command="{Binding Riwayat.BukaCommand}" AutomationProperties.Name="Riwayat penjualan" ToolTip="Riwayat penjualan" />
+                                    Command="{Binding Riwayat.BukaCommand}" AutomationProperties.Name="Riwayat penjualan" ToolTip="Riwayat penjualan (F3)" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource Teks.Kuat}" TextTrimming="CharacterEllipsis" Text="{Binding NamaKasir}" />
                                 <TextBlock Style="{StaticResource Teks.Caption}" TextTrimming="CharacterEllipsis" Text="{Binding NamaRuang}" />
@@ -48,6 +48,12 @@
                         <DockPanel Margin="0,0,0,6">
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding SubtotalLabel}" />
                             <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="Subtotal" />
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="{Binding DiskonNotaLabel}" />
+                            <Button Style="{StaticResource Chip}" HorizontalAlignment="Left" Padding="12,0" Height="36" Content="Diskon nota"
+                                    Command="{Binding AturDiskonNotaCommand}" ui:Ramah.Terpilih="{Binding IsModeDiskonNota}"
+                                    ToolTip="Potongan rupiah untuk seluruh nota, diketik di keypad (F5)" />
                         </DockPanel>
                         <DockPanel Margin="0,0,0,6">
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding PpnLabel}" />
@@ -338,13 +344,15 @@
                                    Text="{Binding GalatBayar}" AutomationProperties.LiveSetting="Assertive"
                                    Visibility="{Binding AdaGalatBayar, Converter={StaticResource BoolKeVisibility}}" />
                         <Button Style="{StaticResource Tombol.Utama}" Height="96" FontSize="22" ui:Ramah.Radius="48"
-                                Content="{Binding BayarLabel}" Command="{Binding BayarCommand}"
+                                Content="{Binding BayarLabel}" Command="{Binding BayarCommand}" ToolTip="F4"
                                 Visibility="{Binding IsJual, Converter={StaticResource BoolKeVisibility}}" />
                         <StackPanel Visibility="{Binding IsBayar, Converter={StaticResource BoolKeVisibility}}">
                             <Button Style="{StaticResource Tombol.Utama}" Height="96" FontSize="22" ui:Ramah.Radius="48"
-                                    Content="{Binding SelesaiLabel}" Command="{Binding SelesaiCommand}" />
-                            <Button Style="{StaticResource Tombol.Tersier}" Margin="0,8,0,0" Content="Kembali ke keranjang" Command="{Binding BatalBayarCommand}" />
+                                    Content="{Binding SelesaiLabel}" Command="{Binding SelesaiCommand}" ToolTip="F4" />
+                            <Button Style="{StaticResource Tombol.Tersier}" Margin="0,8,0,0" Content="Kembali ke keranjang" Command="{Binding BatalBayarCommand}" ToolTip="Esc" />
                         </StackPanel>
+                        <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,8,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding PintasanLabel}" />
                     </StackPanel>
                 </Border>
 
@@ -358,11 +366,11 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12" Visibility="{Binding IsBayar, Converter={StaticResource BoolKeVisibility}}">
-                        <Button Style="{StaticResource Chip}" ui:Ramah.Ikon="{StaticResource Ikon.Uang}" Content="Tunai"
+                        <Button Style="{StaticResource Chip}" ui:Ramah.Ikon="{StaticResource Ikon.Uang}" Content="Tunai" ToolTip="F6"
                                 Command="{Binding PilihTunaiCommand}" ui:Ramah.Terpilih="{Binding IsTunai}" />
-                        <Button Style="{StaticResource Chip}" ui:Ramah.Ikon="{StaticResource Ikon.Qris}" Content="QRIS"
+                        <Button Style="{StaticResource Chip}" ui:Ramah.Ikon="{StaticResource Ikon.Qris}" Content="QRIS" ToolTip="F7"
                                 Command="{Binding PilihQrisCommand}" ui:Ramah.Terpilih="{Binding IsQris}" />
-                        <Button Style="{StaticResource Chip}" Content="BON" ToolTip="Dicatat sebagai piutang pelanggan, dibayar belakangan"
+                        <Button Style="{StaticResource Chip}" Content="BON" ToolTip="Dicatat sebagai piutang pelanggan, dibayar belakangan (F8)"
                                 Command="{Binding PilihBonCommand}" ui:Ramah.Terpilih="{Binding IsBon}" />
                     </StackPanel>
 
@@ -427,9 +435,34 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBox Margin="-2,0" Style="{StaticResource Input.Polos}" AutomationProperties.Name="Cari pelanggan"
+                                <TextBox x:Name="KotakPelanggan" Margin="-2,0" Style="{StaticResource Input.Polos}" AutomationProperties.Name="Cari pelanggan"
                                          Text="{Binding CariPelanggan, UpdateSourceTrigger=PropertyChanged}" />
                             </Grid>
+                        </Border>
+                        <!-- Plafon dicek sebelum posting, supaya kasir tahu lebih dulu kalau BON akan ditolak server. -->
+                        <Border DockPanel.Dock="Top" Margin="0,8,0,0" Padding="12,8" CornerRadius="12"
+                                Visibility="{Binding TampilKredit, Converter={StaticResource BoolKeVisibility}}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource SurfaceSunken}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MelampauiPlafon}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource DangerTint}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock TextWrapping="Wrap" Text="{Binding InfoKredit}" AutomationProperties.LiveSetting="Polite">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Teks.Caption}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MelampauiPlafon}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource TextDanger}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </Border>
                         <TextBlock DockPanel.Dock="Top" Margin="0,8,0,0" Style="{StaticResource Teks.Caption}" Foreground="{StaticResource TextDanger}"
                                    TextWrapping="Wrap" Text="{Binding GalatPelanggan}"
@@ -480,10 +513,18 @@
                             <ColumnDefinition Width="10" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Button x:Name="TombolCetak" Style="{StaticResource Tombol.Utama}" ui:Ramah.Ikon="{StaticResource Ikon.Printer}"
-                                Content="Cetak struk" Command="{Binding CetakStrukCommand}" />
-                        <Button Grid.Column="2" Style="{StaticResource Tombol.Sekunder}" Content="Transaksi baru"
-                                Command="{Binding TransaksiBaruCommand}" Click="OnPerluFokus" />
+                                Content="Cetak struk" Command="{Binding CetakStrukCommand}" ToolTip="Ctrl+P" />
+                        <Button Grid.Column="2" Style="{StaticResource Tombol.Sekunder}" ui:Ramah.Ikon="{StaticResource Ikon.Dokumen}"
+                                Content="Invoice PDF" Command="{Binding SimpanInvoiceCommand}"
+                                ToolTip="Simpan invoice A4 sebagai PDF lalu buka (Ctrl+S)" />
+                        <Button Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Tombol.Sekunder}" Content="Transaksi baru"
+                                Command="{Binding TransaksiBaruCommand}" Click="OnPerluFokus" ToolTip="Esc" />
                     </Grid>
                     <DockPanel Margin="0,16,0,0">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Chip}" Margin="12,0,0,0" Content="Ganti printer" Command="{Binding BukaPengaturanCommand}" />

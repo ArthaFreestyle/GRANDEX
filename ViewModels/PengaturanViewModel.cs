@@ -26,6 +26,16 @@ public partial class PengaturanViewModel(PengaturanKasir pengaturan, IPrinterStr
     [ObservableProperty]
     private string _tarif = "";
 
+    // Identitas penjual di kop invoice. Server belum menyimpannya, jadi diisi per komputer kasir.
+    [ObservableProperty]
+    private string _alamat = "";
+
+    [ObservableProperty]
+    private string _telepon = "";
+
+    [ObservableProperty]
+    private string _npwp = "";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AdaPesan))]
     private string? _pesan;
@@ -77,6 +87,9 @@ public partial class PengaturanViewModel(PengaturanKasir pengaturan, IPrinterStr
         BisaUbahPpn = bisaUbahPpn;
         PungutPpn = pilihan.PungutPpn;
         Tarif = Format.Angka(pilihan.TarifPpn);
+        Alamat = pilihan.Alamat ?? "";
+        Telepon = pilihan.Telepon ?? "";
+        Npwp = pilihan.Npwp ?? "";
         foreach (var k in Kertas) k.Terpilih = k.Nilai == pilihan.Kertas;
         _lebarCetak = null;
         Pesan = null;
@@ -146,9 +159,10 @@ public partial class PengaturanViewModel(PengaturanKasir pengaturan, IPrinterStr
         try
         {
             await printer.CetakAsync(nama, KertasTerpilih, new Struk(
-                "GRANDEX", "Tes printer", "TES", Waktu.Label(DateTimeOffset.UtcNow), "-",
+                "GRANDEX", "Tes printer", "TES", Waktu.Label(DateTimeOffset.UtcNow), "-", null,
                 [new BarisStruk("Contoh barang", "1 pcs", "10.000", "10.000")],
-                [("Subtotal", "Rp 10.000")], "Rp 10.000", [("Tunai", "Rp 10.000"), ("Kembalian", "Rp 0")]));
+                [("Subtotal", "Rp 10.000")], "Rp 10.000", [("Tunai", "Rp 10.000"), ("Kembalian", "Rp 0")],
+                10_000, StatusBayar.Lunas));
             Tampilkan($"Struk tes dikirim ke {nama}.", galat: false);
         }
         catch (PrinterException e)
@@ -160,7 +174,11 @@ public partial class PengaturanViewModel(PengaturanKasir pengaturan, IPrinterStr
     [RelayCommand]
     private void Simpan()
     {
-        var pilihan = pengaturan.Pilihan with { Printer = PrinterTerpilih, Kertas = KertasTerpilih };
+        var pilihan = pengaturan.Pilihan with
+        {
+            Printer = PrinterTerpilih, Kertas = KertasTerpilih,
+            Alamat = Isian(Alamat), Telepon = Isian(Telepon), Npwp = Isian(Npwp),
+        };
         if (BisaUbahPpn)
         {
             // Kalau PPN dimatikan, isian tarif yang keliru tidak perlu menghalangi; tarif lama dipertahankan.
@@ -187,6 +205,8 @@ public partial class PengaturanViewModel(PengaturanKasir pengaturan, IPrinterStr
         && PilihanKasir.TarifSah(tarif)
             ? tarif
             : null;
+
+    private static string? Isian(string teks) => teks.Trim() is { Length: > 0 } t ? t : null;
 
     private void Tampilkan(string pesan, bool galat)
     {

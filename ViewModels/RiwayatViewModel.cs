@@ -18,7 +18,9 @@ public partial class PilihanFilter<T>(string label, T nilai, bool terpilih = fal
 }
 
 /// <summary>Riwayat penjualan di ruang yang sedang dijaga. Tampil di atas layar kasir, keranjang tidak terganggu.</summary>
-public partial class RiwayatViewModel(RiwayatApi api, SesiKasir sesi) : ObservableObject
+public partial class RiwayatViewModel(
+    RiwayatApi api, SesiKasir sesi, PengaturanKasir pengaturan, IPrinterStruk printer, IInvoicePdf invoice)
+    : ObservableObject
 {
     private CancellationTokenSource _muat = new();
     private CancellationTokenSource _buka = new();
@@ -170,8 +172,22 @@ public partial class RiwayatViewModel(RiwayatApi api, SesiKasir sesi) : Observab
 
     /// <summary>Nota terpilih lengkap dengan barangnya; null selama dimuat.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(AdaIsi))]
+    [NotifyPropertyChangedFor(nameof(AdaIsi), nameof(BisaCetak))]
+    [NotifyCanExecuteChangedFor(nameof(CetakStrukCommand), nameof(SimpanInvoiceCommand))]
     private NotaRiwayatViewModel? _isi;
+
+    /// <summary>Hasil cetak ulang atau simpan invoice terakhir untuk nota yang sedang dibuka.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AdaStatusCetak))]
+    private string? _statusCetak;
+
+    [ObservableProperty]
+    private bool _statusCetakGalat;
+
+    public bool AdaStatusCetak => StatusCetak is not null;
+
+    /// <summary>Nota yang dibatalkan tidak dicetak ulang, supaya tidak beredar sebagai bukti bayar.</summary>
+    public bool BisaCetak => Isi is { Dibatalkan: false };
 
     [ObservableProperty]
     private bool _memuatIsi;
@@ -211,9 +227,65 @@ public partial class RiwayatViewModel(RiwayatApi api, SesiKasir sesi) : Observab
         MemuatIsi = false;
     }
 
+    // ---------- Cetak ulang ----------
+
+    [RelayCommand(CanExecute = nameof(BisaCetak))]
+    private async Task CetakStrukAsync()
+    {
+        if (Isi is not { } nota) return;
+        if (pengaturan.Pilihan.Printer is not { } nama)
+        {
+            TampilkanStatus("Printer struk belum dipilih. Pilih dulu lewat Pengaturan di layar kasir.", galat: true);
+            return;
+        }
+        TampilkanStatus("Mencetak…", galat: false);
+        try
+        {
+            await printer.CetakAsync(nama, pengaturan.Pilihan.Kertas, SusunStruk(nota));
+            if (Isi == nota) TampilkanStatus("Salinan struk dikirim ke " + nama, galat: false);
+        }
+        catch (PrinterException e)
+        {
+            if (Isi == nota) TampilkanStatus(e.Message, galat: true);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(BisaCetak))]
+    private async Task SimpanInvoiceAsync()
+    {
+        if (Isi is not { } nota) return;
+        TampilkanStatus("Menyimpan invoice…", galat: false);
+        try
+        {
+            var hasil = await invoice.SimpanAsync(SusunStruk(nota));
+            if (Isi == nota) TampilkanStatus(PesanInvoice(hasil), galat: false);
+        }
+        catch (InvoiceException e)
+        {
+            if (Isi == nota) TampilkanStatus(e.Message, galat: true);
+        }
+    }
+
+    internal static string PesanInvoice(InvoiceTersimpan hasil) => hasil.Dibuka
+        ? "Invoice disimpan: " + System.IO.Path.GetFileName(hasil.Berkas)
+        : $"Invoice disimpan di {hasil.Berkas}, tapi belum ada aplikasi untuk membuka PDF.";
+
+    private Struk SusunStruk(NotaRiwayatViewModel nota)
+    {
+        var ruang = sesi.Ruang ?? throw new InvalidOperationException("Ruang belum dipilih");
+        return nota.KeStruk(ruang.NamaUnitKerja, ruang.NamaRuang);
+    }
+
+    private void TampilkanStatus(string pesan, bool galat)
+    {
+        StatusCetakGalat = galat;
+        StatusCetak = pesan;
+    }
+
     private void TutupNota()
     {
         _buka.Cancel();
+        StatusCetak = null;
         if (Terpilih is { } lama) lama.Terpilih = false;
         Terpilih = null;
         Isi = null;

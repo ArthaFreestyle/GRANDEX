@@ -25,6 +25,7 @@ public partial class App : Application
         builder.Services.AddSingleton<MasukViewModel>();
         builder.Services.AddSingleton(new PengaturanKasir(PengaturanKasir.BerkasBawaan));
         builder.Services.AddSingleton<IPrinterStruk, PrinterWindows>();
+        builder.Services.AddSingleton<IInvoicePdf, InvoicePdfWindows>();
         builder.Services.AddSingleton<PengaturanViewModel>();
         builder.Services.AddSingleton<RiwayatViewModel>();
         builder.Services.AddSingleton<KasirViewModel>();

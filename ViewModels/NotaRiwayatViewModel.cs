@@ -45,5 +45,48 @@ public partial class NotaRiwayatViewModel(NotaRiwayat nota) : ObservableObject
             Uang(b.Subtotal)))
     ];
 
+    /// <summary>Struk salinan dari nota tersimpan, untuk dicetak ulang atau dijadikan invoice PDF.</summary>
+    /// <param name="ruang">Dipakai kalau server tidak menyebut nama ruang nota ini.</param>
+    /// <remarks>
+    /// Nama kasir dan uang yang diterima tidak tersimpan di server, jadi tidak ikut tercetak.
+    /// QRIS juga tercatat sebagai tunai, jadi nota lunas cukup ditulis "Dibayar".
+    /// </remarks>
+    public Struk KeStruk(string toko, string ruang)
+    {
+        var bon = nota.JenisPembayaran == "KREDIT";
+        List<(string, string)> rincian = [("Subtotal", Subtotal)];
+        if (AdaDiskon) rincian.Add(("Diskon nota", Diskon));
+        if (ErpHttp.Desimal(nota.Ppn) != 0) rincian.Add(("PPN", Ppn));
+        if (AdaPembulatan) rincian.Add(("Pembulatan", Pembulatan));
+
+        return new Struk(
+            toko, nota.NamaRuang ?? ruang, nota.Nomor, WaktuLabel, null, bon ? nota.NamaPelanggan : null,
+            [
+                .. (nota.Detail ?? []).Select(b => new BarisStruk(
+                    ErpHttp.Desimal(b.DiskonBaris) is var diskon && diskon > 0
+                        ? $"{b.NamaProduct} (diskon {Format.Rupiah(diskon)})"
+                        : b.NamaProduct,
+                    $"{Format.Angka(ErpHttp.Desimal(b.QtyInput))} {b.NamaSatuan}",
+                    Format.Angka(ErpHttp.Desimal(b.HargaSatuanInput)), Format.Angka(ErpHttp.Desimal(b.Subtotal))))
+            ],
+            rincian, Total,
+            bon ? [("BON", Total), ("Status", StatusBon)] : [("Dibayar", Total)],
+            ErpHttp.Desimal(nota.Total),
+            !bon ? StatusBayar.Lunas : nota.StatusPembayaran switch
+            {
+                "LUNAS" => StatusBayar.Lunas,
+                "SEBAGIAN" => StatusBayar.Sebagian,
+                _ => StatusBayar.Belum,
+            },
+            Salinan: true);
+    }
+
+    private string StatusBon => nota.StatusPembayaran switch
+    {
+        "LUNAS" => "Lunas",
+        "SEBAGIAN" => "Dibayar sebagian",
+        _ => "Belum dibayar",
+    };
+
     private static string Uang(string nilai) => Format.Rupiah(ErpHttp.Desimal(nilai));
 }

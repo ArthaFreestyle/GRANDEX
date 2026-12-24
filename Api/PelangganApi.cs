@@ -10,6 +10,9 @@ public interface IPelangganApi
 
     /// <summary>Kasir boleh mendaftarkan pelanggan baru langsung dari meja.</summary>
     Task<Pelanggan> BuatAsync(string nama);
+
+    /// <summary>Jumlah sisa tagihan seluruh nota KREDIT pelanggan yang masih terbuka.</summary>
+    Task<decimal> PiutangAsync(long idPelanggan, CancellationToken ct);
 }
 
 public class PelangganApi(ErpHttp http) : IPelangganApi
@@ -25,4 +28,8 @@ public class PelangganApi(ErpHttp http) : IPelangganApi
 
     public async Task<Pelanggan> BuatAsync(string nama) =>
         (await http.KirimAsync<Pelanggan>(HttpMethod.Post, Path, new PelangganBaru(nama))).Data;
+
+    public async Task<decimal> PiutangAsync(long idPelanggan, CancellationToken ct) =>
+        (await http.AmbilSemuaAsync<PiutangPelanggan>($"{Path}/{idPelanggan}/piutang", ct))
+        .Sum(p => ErpHttp.Desimal(p.SisaPiutang));
 }

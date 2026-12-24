@@ -87,6 +87,48 @@
                            Visibility="{Binding PpnTerkunci, Converter={StaticResource BoolKeVisibility}}" />
             </StackPanel>
 
+            <!-- ===== Identitas di invoice ===== -->
+            <Border DockPanel.Dock="Top" Margin="0,16,0,0" Padding="0,12,0,0" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Teks.Kuat}" Text="Identitas di invoice" />
+                    <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,2,0,8" TextWrapping="Wrap"
+                               Text="Tampil di kop invoice PDF. Invoice dengan alamat dan NPWP lebih mudah dipertanggungjawabkan." />
+                    <UniformGrid Columns="1">
+                        <UniformGrid.Resources>
+                            <Style x:Key="Isian" TargetType="Border">
+                                <Setter Property="Height" Value="44" />
+                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <Setter Property="Padding" Value="14,0" />
+                                <Setter Property="CornerRadius" Value="12" />
+                                <Setter Property="BorderThickness" Value="1" />
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+                            </Style>
+                        </UniformGrid.Resources>
+                        <Border Style="{StaticResource Isian}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Width="76" Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" Text="Alamat" />
+                                <TextBox Style="{StaticResource Input.Polos}" MaxLength="160" Text="{Binding Alamat, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Alamat usaha" />
+                            </DockPanel>
+                        </Border>
+                        <Border Style="{StaticResource Isian}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Width="76" Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" Text="Telepon" />
+                                <TextBox Style="{StaticResource Input.Polos}" MaxLength="40" Text="{Binding Telepon, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Telepon usaha" />
+                            </DockPanel>
+                        </Border>
+                        <Border Style="{StaticResource Isian}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Width="76" Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" Text="NPWP" />
+                                <TextBox Style="{StaticResource Input.Polos}" MaxLength="30" Text="{Binding Npwp, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="NPWP usaha" />
+                            </DockPanel>
+                        </Border>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+
             <!-- ===== Printer ===== -->
             <Border DockPanel.Dock="Top" Margin="0,16,0,0" Padding="0,12,0,4" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
                 <DockPanel>

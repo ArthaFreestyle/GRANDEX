@@ -49,6 +49,49 @@ public partial class KasirView : UserControl
 
     private void OnMouseUp(object sender, MouseButtonEventArgs e) => FokusKeCari();
 
+    // ---------- Tombol pintas ----------
+
+    /// <summary>
+    /// F2 cari, F3 riwayat, F4 bayar lalu selesai, F5 diskon nota, F6–F8 metode bayar,
+    /// Esc kembali, Ctrl+P cetak struk, Ctrl+S invoice PDF.
+    /// </summary>
+    private void OnTombolPintas(object sender, KeyEventArgs e)
+    {
+        // Riwayat dan pengaturan menangani tombolnya sendiri; keranjang di belakangnya tidak boleh ikut berubah.
+        if (Kasir is not { } k || k.Riwayat.Terbuka || k.Pengaturan.Terbuka || e.IsRepeat) return;
+
+        var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
+        var tanpa = Keyboard.Modifiers == ModifierKeys.None;
+        ICommand? perintah = (e.Key, tanpa, ctrl) switch
+        {
+            (Key.F3, true, _) => k.Riwayat.BukaCommand,
+            (Key.F4, true, _) => k.IsJual ? k.BayarCommand : k.IsBayar ? k.SelesaiCommand : null,
+            (Key.F5, true, _) => k.AturDiskonNotaCommand,
+            (Key.F6, true, _) when k.IsBayar => k.PilihTunaiCommand,
+            (Key.F7, true, _) when k.IsBayar => k.PilihQrisCommand,
+            (Key.F8, true, _) when k.IsBayar => k.PilihBonCommand,
+            (Key.Escape, true, _) => k.IsBayar ? k.BatalBayarCommand : k.IsSukses ? k.TransaksiBaruCommand : null,
+            (Key.P, _, true) when k.IsSukses => k.CetakStrukCommand,
+            (Key.S, _, true) when k.IsSukses => k.SimpanInvoiceCommand,
+            _ => null,
+        };
+
+        if (e.Key == Key.F2 && tanpa && k.IsJual)
+        {
+            KotakCari.Focus();
+            KotakCari.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (perintah is null) return;
+        e.Handled = true;
+        if (!perintah.CanExecute(null)) return;
+        perintah.Execute(null);
+
+        if (e.Key == Key.F8) Dispatcher.BeginInvoke(DispatcherPriority.Input, () => KotakPelanggan.Focus());
+        else if (e.Key == Key.Escape) FokusKeCari();
+    }
+
     // ---------- Kolom jumlah ----------
 
     private void OnJumlahMouseDown(object sender, MouseButtonEventArgs e)
