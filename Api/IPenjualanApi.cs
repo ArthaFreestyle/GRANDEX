@@ -26,7 +26,8 @@ public class PenjualanApi(ErpHttp http) : IPenjualanApi
         // Baris dulu, baru header: total dan ppn divalidasi terhadap subtotal yang tersimpan.
         await http.KirimAsync<Penjualan>(HttpMethod.Put, $"{Path}/{id}/detail", new PenjualanDetailRequest(nota.Detail));
         return (await http.KirimAsync<Penjualan>(HttpMethod.Patch, $"{Path}/{id}",
-            new PenjualanPatch(nota.Tanggal, nota.IdRuang, nota.JenisPembayaran, nota.Ppn, nota.Pembulatan))).Data;
+            new PenjualanPatch(nota.Tanggal, nota.IdRuang, nota.IdPelanggan, nota.JenisPembayaran, nota.Ppn,
+                nota.Pembulatan))).Data;
     }
 
     public async Task<Penjualan> PostingAsync(long id)

@@ -15,7 +15,15 @@ public partial class NotaRiwayatViewModel(NotaRiwayat nota) : ObservableObject
     public long Id => nota.Id;
     public string Nomor => nota.Nomor;
     public string WaktuLabel => Waktu.Label(nota.PostedAt ?? nota.CreatedAt);
-    public string Keterangan => $"{WaktuLabel} · {(nota.JenisPembayaran == "KREDIT" ? "Kredit" : "Tunai")}";
+    public string Keterangan => nota.JenisPembayaran == "KREDIT"
+        ? $"{WaktuLabel} · BON {nota.NamaPelanggan}".TrimEnd() + nota.StatusPembayaran switch
+        {
+            "LUNAS" => " · lunas",
+            "SEBAGIAN" => " · dibayar sebagian",
+            "BELUM" => " · belum dibayar",
+            _ => "",
+        }
+        : $"{WaktuLabel} · Tunai";
     public bool Dibatalkan => nota.Status == "BATAL";
     public string AlasanBatal => string.IsNullOrWhiteSpace(nota.AlasanBatal)
         ? "Nota ini dibatalkan."

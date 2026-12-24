@@ -34,7 +34,9 @@ public partial class KasirView : UserControl
 
     private void FokusKeCari() => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
     {
-        if (Kasir is { ModeFokus: true, IsSukses: false, Riwayat.Terbuka: false, Pengaturan.Terbuka: false }) KotakCari.Focus();
+        // Saat memilih pelanggan BON, kasir mengetik di kolom cari pelanggan, jadi fokusnya jangan direbut.
+        if (Kasir is { ModeFokus: true, IsSukses: false, IsBonBayar: false, Riwayat.Terbuka: false, Pengaturan.Terbuka: false })
+            KotakCari.Focus();
     });
 
     private void OnPerluFokus(object sender, RoutedEventArgs e) => FokusKeCari();

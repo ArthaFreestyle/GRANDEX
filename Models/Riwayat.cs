@@ -4,7 +4,8 @@ namespace GRANDEX.Models;
 public record NotaRiwayat(
     long Id, string Nomor, string Subtotal, string DiskonNota, string Ppn, string Pembulatan, string Total,
     string JenisPembayaran, string Status, DateTimeOffset CreatedAt, DateTimeOffset? PostedAt,
-    string? AlasanBatal, IReadOnlyList<BarisRiwayat>? Detail);
+    string? AlasanBatal, IReadOnlyList<BarisRiwayat>? Detail,
+    string? NamaPelanggan = null, string? StatusPembayaran = null);
 
 public record BarisRiwayat(
     string NamaProduct, string QtyInput, string NamaSatuan, string HargaSatuanInput, string Subtotal);
