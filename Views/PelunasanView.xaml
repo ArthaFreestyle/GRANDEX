@@ -12,6 +12,7 @@
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding TutupCommand}" />
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SimpanCommand}" />
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding CetakKuitansiCommand}" />
     </UserControl.InputBindings>
     <UserControl.Resources>
         <!-- Kotak isian bergaris, sama dengan kolom cari di Riwayat. -->
@@ -22,6 +23,13 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
             <Setter Property="Background" Value="{StaticResource SurfaceCard}" />
+        </Style>
+        <Style x:Key="StatusKuitansi" TargetType="TextBlock" BasedOn="{StaticResource Teks.Caption}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusKuitansiGalat}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource TextDanger}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
     <Grid>
@@ -101,8 +109,14 @@
                             Visibility="{Binding AdaSukses, Converter={StaticResource BoolKeVisibility}}">
                         <DockPanel>
                             <ui:Ikon DockPanel.Dock="Left" Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource Ikon.Centang}" Foreground="{StaticResource BrandInk}" />
-                            <TextBlock Style="{StaticResource Teks.Body}" Foreground="{StaticResource TextTitle}" TextWrapping="Wrap"
-                                       AutomationProperties.LiveSetting="Polite" Text="{Binding Sukses}" />
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Teks.Body}" Foreground="{StaticResource TextTitle}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite" Text="{Binding Sukses}" />
+                                <Button Style="{StaticResource Chip}" Margin="0,12,0,0" HorizontalAlignment="Left" ui:Ramah.Ikon="{StaticResource Ikon.Printer}"
+                                        Content="Cetak kuitansi" ToolTip="Bukti terima uang untuk pelanggan (Ctrl+P)" Command="{Binding CetakKuitansiCommand}" />
+                                <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Text="{Binding StatusKuitansi}"
+                                   Visibility="{Binding AdaStatusKuitansi, Converter={StaticResource BoolKeVisibility}}" Style="{StaticResource StatusKuitansi}" />
+                            </StackPanel>
                         </DockPanel>
                     </Border>
                     <TextBlock Style="{StaticResource Teks.Body}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
@@ -128,14 +142,20 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:DraftPelunasan}">
                                                 <DockPanel Margin="0,4,0,0">
-                                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Kuat}" Text="{Binding Jumlah}" />
-                                                    <TextBlock Style="{StaticResource Teks.Caption}" TextWrapping="Wrap">
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource Chip}" Height="36" Padding="12,0" Margin="12,0,0,0"
+                                                            ui:Ramah.Ikon="{StaticResource Ikon.Printer}" Content="Kuitansi" ToolTip="Cetak kuitansi pelunasan ini"
+                                                            CommandParameter="{Binding}" Visibility="{Binding BisaCetak, Converter={StaticResource BoolKeVisibility}}"
+                                                            Command="{Binding DataContext.CetakKuitansiCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Teks.Kuat}" Text="{Binding Jumlah}" />
+                                                    <TextBlock Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" TextWrapping="Wrap">
                                                         <Run Text="{Binding Nomor, Mode=OneWay}" /> · <Run Text="{Binding Keterangan, Mode=OneWay}" />
                                                     </TextBlock>
                                                 </DockPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Text="{Binding StatusKuitansi}"
+                                   Visibility="{Binding AdaStatusKuitansi, Converter={StaticResource BoolKeVisibility}}" Style="{StaticResource StatusKuitansi}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

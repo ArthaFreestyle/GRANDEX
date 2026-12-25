@@ -11,5 +11,9 @@ public record BarisRiwayat(
     string NamaProduct, string QtyInput, string NamaSatuan, string HargaSatuanInput, string Subtotal,
     string DiskonBaris = "0");
 
-/// <summary>Tanggal null berarti tidak dibatasi.</summary>
-public record FilterRiwayat(long IdRuang, string Status, string Cari, DateOnly? Dari, DateOnly? Sampai);
+/// <summary>Null di mana pun berarti tidak dibatasi.</summary>
+/// <param name="JenisPembayaran">TUNAI (termasuk QRIS) atau KREDIT (BON).</param>
+/// <param name="StatusPembayaran">BELUM, SEBAGIAN, atau LUNAS.</param>
+public record FilterRiwayat(
+    long IdRuang, string Status, string Cari, DateOnly? Dari, DateOnly? Sampai,
+    string? JenisPembayaran = null, string? StatusPembayaran = null);

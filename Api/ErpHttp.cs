@@ -50,15 +50,24 @@ public class ErpHttp(IHttpClientFactory factory)
     }
 
     /// <summary>Ambil seluruh halaman dari sebuah endpoint daftar.</summary>
+    /// <exception cref="ApiException">
+    /// Juga kalau yang diterima kurang dari jumlah yang disebut server. Daftar yang terpotong tidak boleh dianggap
+    /// lengkap: di kasir, barang yang tidak ikut terbaca akan tampak habis.
+    /// </exception>
     public async Task<List<T>> AmbilSemuaAsync<T>(string path, CancellationToken ct = default)
     {
         var pemisah = path.Contains('?') ? '&' : '?';
         var hasil = new List<T>();
+        long seharusnya = 0;
         for (var halaman = 1; ; halaman++)
         {
             var isi = await KirimAsync<List<T>>(HttpMethod.Get, $"{path}{pemisah}size=100&page={halaman}", ct: ct);
             hasil.AddRange(isi.Data);
-            if (isi.Paging is null || halaman >= isi.Paging.TotalPage) return hasil;
+            seharusnya = Math.Max(seharusnya, isi.Paging?.TotalItem ?? 0);
+            if (isi.Paging is not null && halaman < isi.Paging.TotalPage) continue;
+            return hasil.Count >= seharusnya
+                ? hasil
+                : throw new ApiException($"Daftar dari server tidak lengkap ({hasil.Count} dari {seharusnya}). Coba lagi.");
         }
     }
 

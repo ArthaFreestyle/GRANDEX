@@ -1,0 +1,64 @@
+<UserControl x:Class="GRANDEX.Views.ParkirView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="clr-namespace:GRANDEX.Controls"
+             xmlns:vm="clr-namespace:GRANDEX.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1194" d:DesignHeight="820"
+             d:DataContext="{d:DesignInstance Type=vm:ParkirViewModel}"
+             Background="{StaticResource SurfaceScrim}" KeyboardNavigation.TabNavigation="Cycle"
+             Focusable="True" FocusVisualStyle="{x:Null}" IsVisibleChanged="OnTampil">
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding TutupCommand}" />
+    </UserControl.InputBindings>
+
+    <Border Width="680" MaxHeight="700" Padding="28,24" CornerRadius="16" Background="{StaticResource SurfaceCard}"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Style="{StaticResource TombolIkon.Polos}" VerticalAlignment="Top" Margin="8,-8,-12,0"
+                        ui:Ramah.Ikon="{StaticResource Ikon.Silang}" Command="{Binding TutupCommand}"
+                        AutomationProperties.Name="Tutup" ToolTip="Tutup (Esc)" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Teks.Angka}" FontSize="22" LineHeight="28" Text="Nota ditahan" />
+                    <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,2,0,0" TextWrapping="Wrap"
+                               Text="Tersimpan di komputer ini. Stoknya belum dikurangi, dan harganya mengikuti yang terbaru saat dilanjutkan." />
+                </StackPanel>
+            </DockPanel>
+
+            <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" Style="{StaticResource Teks.Caption}" Foreground="{StaticResource TextDanger}" TextWrapping="Wrap"
+                       Text="{Binding Galat}" AutomationProperties.LiveSetting="Assertive"
+                       Visibility="{Binding AdaGalat, Converter={StaticResource BoolKeVisibility}}" />
+
+            <Grid>
+                <TextBlock Style="{StaticResource Teks.Body}" Margin="0,8" Text="Belum ada nota yang ditahan."
+                           Visibility="{Binding TanpaNota, Converter={StaticResource BoolKeVisibility}}" />
+                <ScrollViewer Style="{StaticResource Scroll}" Visibility="{Binding AdaNota, Converter={StaticResource BoolKeVisibility}}">
+                    <ItemsControl ItemsSource="{Binding Daftar}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:NotaParkirViewModel}">
+                                <Border Padding="0,12" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button Style="{StaticResource Chip}" Content="{Binding BuangLabel}" Foreground="{StaticResource TextDanger}"
+                                                    CommandParameter="{Binding}" ToolTip="Hapus nota ini; barangnya tidak jadi dibeli"
+                                                    Command="{Binding DataContext.BuangCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                            <Button Style="{StaticResource Chip}" Margin="0" Content="Lanjutkan" ui:Ramah.Terpilih="True" CommandParameter="{Binding}"
+                                                    Command="{Binding DataContext.LanjutkanCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                        </StackPanel>
+                                        <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Teks.Uang}" Text="{Binding Total}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Teks.Kuat}" TextTrimming="CharacterEllipsis" Text="{Binding Judul}" ToolTip="{Binding Judul}" />
+                                            <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Text="{Binding Keterangan}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

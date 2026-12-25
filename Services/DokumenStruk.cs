@@ -29,6 +29,25 @@ public record Struk(
 /// <summary>Harga dan subtotal tanpa "Rp" supaya kolomnya ringkas.</summary>
 public record BarisStruk(string Nama, string Jumlah, string Harga, string Subtotal);
 
+/// <summary>Bukti uang pelunasan BON yang diterima kasir; semua angka sudah diformat.</summary>
+/// <param name="Kasir">null kalau draftnya dibuat orang lain, karena server hanya menyimpan nomor idnya.</param>
+/// <param name="Alokasi">Nota BON yang dibayar beserta bagiannya; bisa kosong kalau semuanya titipan.</param>
+/// <param name="Titipan">Uang yang belum dialokasikan ke nota mana pun; null kalau tidak ada.</param>
+/// <param name="Catatan">Misalnya bahwa pelunasannya masih menunggu disahkan.</param>
+public record Kuitansi(
+    string Toko, string Ruang, string Nomor, string Waktu, string? Kasir, string Pelanggan, string Metode,
+    string? NoReferensi, IReadOnlyList<(string Nota, string Jumlah)> Alokasi, string? Titipan, string Jumlah,
+    string? Catatan)
+{
+    public IReadOnlyList<(string Judul, string Nilai)> Kepala =>
+    [
+        ("No. kuitansi", Nomor), ("Waktu", Waktu),
+        .. Kasir is null ? Array.Empty<(string, string)>() : [("Kasir", Kasir)],
+        ("Diterima dari", Pelanggan), ("Cara bayar", Metode),
+        .. NoReferensi is null ? Array.Empty<(string, string)>() : [("No. referensi", NoReferensi)],
+    ];
+}
+
 /// <summary>
 /// Menyusun struk. Kertas 58 mm: nama barang di satu baris, jumlah dan harga di bawahnya.
 /// Kertas 80 mm: tabel empat kolom. Di kertas lebih lebar, struk menempel di kiri atas.
@@ -46,33 +65,9 @@ public static class DokumenStruk
     /// <param name="cetak">Bagian halaman yang bisa dijangkau kepala printer.</param>
     public static FlowDocument Buat(Struk struk, UkuranKertas kertas, Size halaman, Rect cetak)
     {
-        // Tidak pernah melebihi jangkauan printer, supaya angka di tepi kanan tidak terpotong.
-        var lebar = Math.Min(cetak.Width, (kertas == UkuranKertas.Mm58 ? Cetak58 : Cetak80) * Mm);
-        var kolom = MuatKolom(lebar / Mm);
-        var ukuran = kolom ? 11 : 9.5;
-        var dokumen = new FlowDocument
-        {
-            PageWidth = halaman.Width,
-            PageHeight = halaman.Height,
-            PagePadding = new Thickness(cetak.Left, cetak.Top, Math.Max(0, halaman.Width - cetak.Left - lebar),
-                Math.Max(0, halaman.Height - cetak.Bottom)),
-            ColumnWidth = double.PositiveInfinity,
-            FontFamily = new FontFamily("Segoe UI"), // Lebih ramping dari Poppins, jadi muat di kertas 58 mm.
-            FontSize = ukuran,
-            Foreground = Brushes.Black, // Printer termal hanya hitam; abu-abu jadi bintik.
-            TextAlignment = TextAlignment.Left
-        };
-
-        dokumen.Blocks.Add(Teks(struk.Toko, TextAlignment.Center, ukuran * (kolom ? 1.5 : 1.3), tebal: true));
-        dokumen.Blocks.Add(Teks(struk.Ruang, TextAlignment.Center, ukuran));
-        if (struk.Salinan) dokumen.Blocks.Add(Teks("SALINAN", TextAlignment.Center, ukuran, tebal: true));
-        dokumen.Blocks.Add(Garis());
-        if (kolom)
-            dokumen.Blocks.Add(DuaKolom(lebar, struk.Kepala));
-        else
-            dokumen.Blocks.Add(Teks(string.Join("\n", struk.Kepala.Select((k, i) => i < 2 ? k.Nilai : $"{k.Judul}: {k.Nilai}")),
-                TextAlignment.Left, ukuran));
-        dokumen.Blocks.Add(Garis());
+        var (dokumen, lebar, kolom) = Lembar(kertas, halaman, cetak);
+        var ukuran = dokumen.FontSize;
+        TambahKepala(dokumen, lebar, kolom, struk.Toko, struk.Ruang, struk.Salinan ? "SALINAN" : null, struk.Kepala);
 
         if (kolom) dokumen.Blocks.Add(TabelBarang(lebar, struk.Barang));
         else
@@ -86,14 +81,87 @@ public static class DokumenStruk
         dokumen.Blocks.Add(Garis());
 
         dokumen.Blocks.Add(DuaKolom(lebar, struk.Rincian));
-        var total = DuaKolom(lebar, [("Total", struk.Total)]);
-        total.FontSize = ukuran * (kolom ? 1.5 : 1.3);
-        total.FontWeight = FontWeights.Bold;
-        dokumen.Blocks.Add(total);
+        dokumen.Blocks.Add(JumlahBesar(lebar, kolom, ukuran, "Total", struk.Total));
         dokumen.Blocks.Add(DuaKolom(lebar, struk.Pembayaran));
         dokumen.Blocks.Add(Garis());
         dokumen.Blocks.Add(Teks("Terima kasih", TextAlignment.Center, ukuran));
         return dokumen;
+    }
+
+    /// <summary>Kuitansi pelunasan BON, dengan susunan kertas yang sama seperti struk.</summary>
+    /// <param name="cetak">Bagian halaman yang bisa dijangkau kepala printer.</param>
+    public static FlowDocument BuatKuitansi(Kuitansi kuitansi, UkuranKertas kertas, Size halaman, Rect cetak)
+    {
+        var (dokumen, lebar, kolom) = Lembar(kertas, halaman, cetak);
+        var ukuran = dokumen.FontSize;
+        TambahKepala(dokumen, lebar, kolom, kuitansi.Toko, kuitansi.Ruang, "KUITANSI PELUNASAN BON", kuitansi.Kepala);
+
+        if (kuitansi.Alokasi.Count > 0)
+        {
+            dokumen.Blocks.Add(Teks("Untuk nota", TextAlignment.Left, ukuran, tebal: true));
+            // Nomor nota panjang; di kertas 58 mm jumlahnya turun ke baris sendiri supaya nomornya tidak terpenggal.
+            if (kolom) dokumen.Blocks.Add(DuaKolom(lebar, kuitansi.Alokasi, 0.65));
+            else
+                foreach (var (nota, jumlah) in kuitansi.Alokasi)
+                {
+                    var nomor = Teks(nota, TextAlignment.Left, ukuran);
+                    nomor.KeepWithNext = true;
+                    dokumen.Blocks.Add(nomor);
+                    dokumen.Blocks.Add(Teks(jumlah, TextAlignment.Right, ukuran));
+                }
+        }
+        if (kuitansi.Titipan is { } titipan) dokumen.Blocks.Add(DuaKolom(lebar, [("Titipan", titipan)]));
+        if (kuitansi.Alokasi.Count > 0 || kuitansi.Titipan is not null) dokumen.Blocks.Add(Garis());
+
+        dokumen.Blocks.Add(JumlahBesar(lebar, kolom, ukuran, "Diterima", kuitansi.Jumlah));
+        dokumen.Blocks.Add(Garis());
+        if (kuitansi.Catatan is { } catatan) dokumen.Blocks.Add(Teks(catatan, TextAlignment.Center, ukuran));
+        dokumen.Blocks.Add(Teks("Terima kasih", TextAlignment.Center, ukuran));
+        return dokumen;
+    }
+
+    private static (FlowDocument Dokumen, double Lebar, bool Kolom) Lembar(UkuranKertas kertas, Size halaman, Rect cetak)
+    {
+        // Tidak pernah melebihi jangkauan printer, supaya angka di tepi kanan tidak terpotong.
+        var lebar = Math.Min(cetak.Width, (kertas == UkuranKertas.Mm58 ? Cetak58 : Cetak80) * Mm);
+        var kolom = MuatKolom(lebar / Mm);
+        return (new FlowDocument
+        {
+            PageWidth = halaman.Width,
+            PageHeight = halaman.Height,
+            PagePadding = new Thickness(cetak.Left, cetak.Top, Math.Max(0, halaman.Width - cetak.Left - lebar),
+                Math.Max(0, halaman.Height - cetak.Bottom)),
+            ColumnWidth = double.PositiveInfinity,
+            FontFamily = new FontFamily("Segoe UI"), // Lebih ramping dari Poppins, jadi muat di kertas 58 mm.
+            FontSize = kolom ? 11 : 9.5,
+            Foreground = Brushes.Black, // Printer termal hanya hitam; abu-abu jadi bintik.
+            TextAlignment = TextAlignment.Left
+        }, lebar, kolom);
+    }
+
+    private static void TambahKepala(
+        FlowDocument dokumen, double lebar, bool kolom, string toko, string ruang, string? judul,
+        IReadOnlyList<(string Judul, string Nilai)> kepala)
+    {
+        var ukuran = dokumen.FontSize;
+        dokumen.Blocks.Add(Teks(toko, TextAlignment.Center, ukuran * (kolom ? 1.5 : 1.3), tebal: true));
+        dokumen.Blocks.Add(Teks(ruang, TextAlignment.Center, ukuran));
+        if (judul is not null) dokumen.Blocks.Add(Teks(judul, TextAlignment.Center, ukuran, tebal: true));
+        dokumen.Blocks.Add(Garis());
+        if (kolom)
+            dokumen.Blocks.Add(DuaKolom(lebar, kepala));
+        else
+            dokumen.Blocks.Add(Teks(string.Join("\n", kepala.Select((k, i) => i < 2 ? k.Nilai : $"{k.Judul}: {k.Nilai}")),
+                TextAlignment.Left, ukuran));
+        dokumen.Blocks.Add(Garis());
+    }
+
+    private static Table JumlahBesar(double lebar, bool kolom, double ukuran, string judul, string nilai)
+    {
+        var tabel = DuaKolom(lebar, [(judul, nilai)]);
+        tabel.FontSize = ukuran * (kolom ? 1.5 : 1.3);
+        tabel.FontWeight = FontWeights.Bold;
+        return tabel;
     }
 
     private static Table TabelBarang(double lebar, IReadOnlyList<BarisStruk> barang)
@@ -106,9 +174,10 @@ public static class DokumenStruk
         return tabel;
     }
 
-    private static Table DuaKolom(double lebar, IEnumerable<(string Judul, string Nilai)> baris)
+    /// <param name="kiri">Porsi lebar kolom judul.</param>
+    private static Table DuaKolom(double lebar, IEnumerable<(string Judul, string Nilai)> baris, double kiri = 0.45)
     {
-        var tabel = Tabel(lebar, 0.45, 0.55);
+        var tabel = Tabel(lebar, kiri, 1 - kiri);
         foreach (var (judul, nilai) in baris) tabel.RowGroups[0].Rows.Add(Baris(judul, nilai));
         return tabel;
     }

@@ -16,6 +16,9 @@ public interface IPrinterStruk
 
     /// <summary>Selesai saat struk masuk antrean Windows, belum tentu sudah keluar dari printer.</summary>
     Task CetakAsync(string printer, UkuranKertas kertas, Struk struk);
+
+    /// <summary>Seperti <see cref="CetakAsync"/>, untuk kuitansi pelunasan BON.</summary>
+    Task CetakKuitansiAsync(string printer, UkuranKertas kertas, Kuitansi kuitansi);
 }
 
 /// <summary>Kegagalan mencetak. Message aman ditampilkan ke kasir.</summary>
@@ -36,12 +39,18 @@ public class PrinterWindows : IPrinterStruk
         return Buka(server, printer).Cetak.Width / 96 * 25.4;
     });
 
-    public Task CetakAsync(string printer, UkuranKertas kertas, Struk struk) => JalankanAsync(() =>
+    public Task CetakAsync(string printer, UkuranKertas kertas, Struk struk) =>
+        CetakAsync(printer, "Struk " + struk.Nomor, (halaman, cetak) => DokumenStruk.Buat(struk, kertas, halaman, cetak));
+
+    public Task CetakKuitansiAsync(string printer, UkuranKertas kertas, Kuitansi kuitansi) =>
+        CetakAsync(printer, "Kuitansi " + kuitansi.Nomor,
+            (halaman, cetak) => DokumenStruk.BuatKuitansi(kuitansi, kertas, halaman, cetak));
+
+    private static Task CetakAsync(string printer, string judul, Func<Size, Rect, FlowDocument> susun) => JalankanAsync(() =>
     {
         using var server = new LocalPrintServer();
         var (dialog, halaman, cetak) = Buka(server, printer);
-        var dokumen = DokumenStruk.Buat(struk, kertas, halaman, cetak);
-        dialog.PrintDocument(((IDocumentPaginatorSource)dokumen).DocumentPaginator, "Struk " + struk.Nomor);
+        dialog.PrintDocument(((IDocumentPaginatorSource)susun(halaman, cetak)).DocumentPaginator, judul);
         return true;
     });
 

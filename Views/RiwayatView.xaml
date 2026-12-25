@@ -95,6 +95,35 @@
                         <TextBlock Style="{StaticResource Teks.Body}" Height="44" Padding="0,11,0,0" Text="Mencari di semua tanggal"
                                    Visibility="{Binding MencariSemuaTanggal, Converter={StaticResource BoolKeVisibility}}" />
                     </DockPanel>
+                    <StackPanel Margin="0,8,0,0">
+                        <ItemsControl ItemsSource="{Binding Pembayaran}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Chip}" Content="{Binding Label}" ui:Ramah.Terpilih="{Binding Terpilih}" CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.PilihPembayaranCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding StatusBayar}" Focusable="False"
+                                      Margin="0,8,0,0" Visibility="{Binding TampilStatusBayar, Converter={StaticResource BoolKeVisibility}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Chip}" Content="{Binding Label}" ui:Ramah.Terpilih="{Binding Terpilih}" CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.PilihStatusBayarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

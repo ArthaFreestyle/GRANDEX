@@ -38,16 +38,21 @@ public record DraftPelunasan(Penerimaan Penerimaan)
 {
     public string Nomor => Penerimaan.Nomor;
     public string Keterangan =>
-        $"{Waktu.Label(Penerimaan.Tanggal)} · {Penerimaan.Metode.ToLowerInvariant()} · " +
+        $"{Waktu.Label(Penerimaan.CreatedAt ?? Penerimaan.Tanggal)} · {Penerimaan.Metode.ToLowerInvariant()} · " +
         $"dialokasikan {Format.Rupiah(ErpHttp.Desimal(Penerimaan.JumlahDialokasikan))}";
     public string Jumlah => Format.Rupiah(ErpHttp.Desimal(Penerimaan.Jumlah));
+
+    /// <summary>Giro diterima dan dicairkan bagian keuangan, bukan kasir.</summary>
+    public bool BisaCetak => Penerimaan.Metode != "GIRO";
 }
 
 /// <summary>
 /// Kasir menerima uang pelunasan BON dan menyiapkan draftnya. Piutang baru berkurang setelah
 /// SUPERADMIN memposting draft itu, jadi layar ini tidak pernah menyebut nota "lunas".
 /// </summary>
-public partial class PelunasanViewModel(IPelangganApi pelangganApi, IPenerimaanApi penerimaanApi) : ObservableObject
+public partial class PelunasanViewModel(
+    IPelangganApi pelangganApi, IPenerimaanApi penerimaanApi, SesiKasir sesi, PengaturanKasir pengaturan,
+    IPrinterStruk printer) : ObservableObject
 {
     private CancellationTokenSource _cari = new();
     private CancellationTokenSource _muat = new();
@@ -61,7 +66,7 @@ public partial class PelunasanViewModel(IPelangganApi pelangganApi, IPenerimaanA
     private Task BukaAsync()
     {
         GantiPelanggan(null);
-        Sukses = null;
+        TutupSukses();
         CariPelanggan = "";
         Terbuka = true;
         return MuatPelangganAsync();
@@ -159,6 +164,7 @@ public partial class PelunasanViewModel(IPelangganApi pelangganApi, IPenerimaanA
         Keterangan = "";
         PilihMetode(Metode[0]);
         GalatSimpan = null;
+        StatusKuitansi = null;
         Hitung();
     }
 
@@ -355,6 +361,7 @@ public partial class PelunasanViewModel(IPelangganApi pelangganApi, IPenerimaanA
             if (Pelanggan?.Id != pelanggan.Id) return;
             Sukses = $"Draft {draft.Nomor} sebesar {Format.Rupiah(jumlah)} untuk {Label(pelanggan)} tersimpan. " +
                      "Piutang berkurang setelah disahkan SUPERADMIN.";
+            _draftSukses = draft;
             GantiPelanggan(null);
             foreach (var p in DaftarPelanggan) p.Terpilih = false;
         }
@@ -391,6 +398,75 @@ public partial class PelunasanViewModel(IPelangganApi pelangganApi, IPenerimaanA
         }
     }
 
+    private void TutupSukses()
+    {
+        Sukses = null;
+        _draftSukses = null;
+    }
+
+    // ---------- Kuitansi ----------
+
+    private Penerimaan? _draftSukses;
+
+    /// <summary>Hasil cetak kuitansi terakhir di layar ini.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AdaStatusKuitansi))]
+    private string? _statusKuitansi;
+
+    [ObservableProperty]
+    private bool _statusKuitansiGalat;
+
+    public bool AdaStatusKuitansi => StatusKuitansi is not null;
+
+    /// <param name="draft">null berarti draft yang baru saja disimpan.</param>
     [RelayCommand]
-    private void TutupSukses() => Sukses = null;
+    private async Task CetakKuitansiAsync(DraftPelunasan? draft)
+    {
+        if ((draft?.Penerimaan ?? (BelumPilih ? _draftSukses : null)) is not { } penerimaan) return;
+        if (pengaturan.Pilihan.Printer is not { } nama)
+        {
+            TampilkanStatus("Printer struk belum dipilih. Pilih dulu lewat Pengaturan di layar kasir.", galat: true);
+            return;
+        }
+        TampilkanStatus("Mencetak…", galat: false);
+        try
+        {
+            // Isinya diambil ulang: daftar draft tidak membawa alokasi, dan draftnya bisa sudah disahkan atau dibatalkan.
+            var isi = await penerimaanApi.AmbilSatuAsync(penerimaan.Id);
+            if (isi.Status == "BATAL")
+            {
+                TampilkanStatus($"{isi.Nomor} sudah dibatalkan, jadi kuitansinya tidak dicetak.", galat: true);
+                return;
+            }
+            var ruang = sesi.Ruang ?? throw new InvalidOperationException("Ruang belum dipilih");
+            await printer.CetakKuitansiAsync(nama, pengaturan.Pilihan.Kertas, SusunKuitansi(isi, ruang, sesi.User));
+            TampilkanStatus($"Kuitansi {isi.Nomor} dikirim ke {nama}", galat: false);
+        }
+        catch (Exception e) when (e is ApiException or PrinterException)
+        {
+            TampilkanStatus($"Kuitansi {penerimaan.Nomor} belum tercetak. {e.Message}", galat: true);
+        }
+    }
+
+    internal static Kuitansi SusunKuitansi(Penerimaan p, Ruang ruang, User? kasir)
+    {
+        var titipan = ErpHttp.Desimal(p.SisaBelumDialokasikan);
+        return new Kuitansi(
+            ruang.NamaUnitKerja, ruang.NamaRuang, p.Nomor, Waktu.Label(p.CreatedAt ?? p.Tanggal),
+            // Server hanya menyimpan id pembuatnya; namanya diketahui kalau orang itu yang sedang masuk.
+            kasir is not null && p.CreatedBy == kasir.Id ? kasir.NamaLengkap ?? kasir.Username : null,
+            p.NamaPelanggan ?? "-",
+            p.Metode switch { "TUNAI" => "Tunai", "TRANSFER" => "Transfer", var lain => lain },
+            p.NoReferensi,
+            [.. (p.Alokasi ?? []).Select(a => (a.NomorPenjualan, Format.Rupiah(ErpHttp.Desimal(a.Jumlah))))],
+            titipan > 0 ? Format.Rupiah(titipan) : null,
+            Format.Rupiah(ErpHttp.Desimal(p.Jumlah)),
+            p.Status == "DRAFT" ? "Menunggu pengesahan. Piutang berkurang setelah disahkan." : null);
+    }
+
+    private void TampilkanStatus(string pesan, bool galat)
+    {
+        StatusKuitansiGalat = galat;
+        StatusKuitansi = pesan;
+    }
 }

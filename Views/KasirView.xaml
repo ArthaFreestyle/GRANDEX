@@ -9,7 +9,7 @@
              mc:Ignorable="d" d:DesignWidth="1194" d:DesignHeight="820"
              d:DataContext="{d:DesignInstance Type=vm:KasirViewModel}"
              Background="{StaticResource SurfaceCard}"
-             Loaded="OnLoaded" SizeChanged="OnSizeChanged" PreviewMouseLeftButtonUp="OnMouseUp" PreviewKeyDown="OnTombolPintas">
+             Loaded="OnLoaded" Unloaded="OnUnloaded" SizeChanged="OnSizeChanged" PreviewMouseLeftButtonUp="OnMouseUp">
     <Grid x:Name="Isi">
         <Grid.ColumnDefinitions>
             <!-- Kiri dan kanan sama lebar: tangan kiri mengatur keranjang, tangan kanan menekan keypad dan bayar. -->
@@ -39,33 +39,48 @@
                             </StackPanel>
                         </DockPanel>
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" Text="{Binding Nota}" />
-                            <TextBlock Style="{StaticResource Teks.Kuat}" Text="Keranjang" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Chip}" Height="36" Padding="12,0" Margin="8,0,0,0" Content="Tahan"
+                                    Command="{Binding TahanCommand}" ToolTip="Sisihkan keranjang ini dan layani pembeli berikutnya (F10)" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Chip}" Height="36" Padding="12,0" Margin="8,0,0,0" Content="{Binding Parkir.JumlahLabel}"
+                                    Command="{Binding Parkir.BukaCommand}" ToolTip="Lanjutkan atau buang nota yang ditahan (F10 saat keranjang kosong)"
+                                    Visibility="{Binding Parkir.AdaNota, Converter={StaticResource BoolKeVisibility}}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Teks.Kuat}" Text="Keranjang" />
+                                <TextBlock Style="{StaticResource Teks.Caption}" TextTrimming="CharacterEllipsis" Text="{Binding Nota}" />
+                            </StackPanel>
                         </DockPanel>
                     </StackPanel>
                 </Border>
 
                 <Border DockPanel.Dock="Bottom" Padding="20,12,20,16" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,6">
+                        <DockPanel Margin="0,0,0,6" Visibility="{Binding TampilSubtotal, Converter={StaticResource BoolKeVisibility}}">
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding SubtotalLabel}" />
                             <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="Subtotal" />
                         </DockPanel>
                         <DockPanel Margin="0,0,0,6">
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="{Binding DiskonNotaLabel}" />
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="{Binding DiskonNotaLabel}"
+                                       Visibility="{Binding AdaDiskonNota, Converter={StaticResource BoolKeVisibility}}" />
                             <Button Style="{StaticResource Chip}" HorizontalAlignment="Left" Padding="12,0" Height="36" Content="Diskon nota"
                                     Command="{Binding AturDiskonNotaCommand}" ui:Ramah.Terpilih="{Binding IsModeDiskonNota}"
                                     ToolTip="Potongan rupiah untuk seluruh nota, diketik di keypad (F5)" />
                         </DockPanel>
-                        <DockPanel Margin="0,0,0,6">
+                        <DockPanel Margin="0,0,0,6" Visibility="{Binding TampilPpn, Converter={StaticResource BoolKeVisibility}}">
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Uang}" Text="{Binding PpnLabel}" />
                             <TextBlock Style="{StaticResource Teks.Body}" VerticalAlignment="Center" Text="{Binding PpnJudul}" />
                         </DockPanel>
                         <Border Padding="0,6,0,0" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Angka}" FontSize="34" LineHeight="42" Text="{Binding TotalLabel}" />
-                                <TextBlock Style="{StaticResource Teks.Uang}" VerticalAlignment="Center" Text="Total" />
-                            </DockPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Teks.Uang}" Text="Total" />
+                                <!-- Selebar kolom supaya terbaca dari jauh; hanya total yang sangat panjang yang mengecil. -->
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource Teks.Angka}" FontSize="34" LineHeight="42" Margin="0,0,12,7" VerticalAlignment="Bottom" Text="Rp" />
+                                    <Viewbox Height="68" StretchDirection="DownOnly" HorizontalAlignment="Right">
+                                        <TextBlock Style="{StaticResource Teks.Angka}" FontSize="58" LineHeight="68" Text="{Binding TotalAngka}"
+                                                   AutomationProperties.Name="{Binding TotalLabel}" />
+                                    </Viewbox>
+                                </DockPanel>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </Border>
@@ -353,7 +368,7 @@
                                     Content="{Binding SelesaiLabel}" Command="{Binding SelesaiCommand}" ToolTip="F4" />
                             <Button Style="{StaticResource Tombol.Tersier}" Margin="0,8,0,0" Content="Kembali ke keranjang" Command="{Binding BatalBayarCommand}" ToolTip="Esc" />
                         </StackPanel>
-                        <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,8,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                        <TextBlock Style="{StaticResource Teks.Caption}" FontSize="12" Margin="0,8,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    Text="{Binding PintasanLabel}" />
                     </StackPanel>
                 </Border>
@@ -540,6 +555,8 @@
                            Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
         <views:PelunasanView Grid.ColumnSpan="3" DataContext="{Binding Pelunasan}" IsVisibleChanged="OnLapisanTampil"
                              Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
+        <views:ParkirView Grid.ColumnSpan="3" DataContext="{Binding Parkir}" IsVisibleChanged="OnLapisanTampil"
+                          Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
         <views:PengaturanView Grid.ColumnSpan="3" DataContext="{Binding Pengaturan}" IsVisibleChanged="OnLapisanTampil"
                               Visibility="{Binding Terbuka, Converter={StaticResource BoolKeVisibility}}" />
     </Grid>

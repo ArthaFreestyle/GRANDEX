@@ -15,4 +15,8 @@ public record AlokasiInput(long IdPenjualan, string Jumlah);
 /// <summary>Penerimaan pembayaran seperti yang disimpan server. Pada daftar, alokasinya tidak ikut.</summary>
 public record Penerimaan(
     long Id, string Nomor, DateTimeOffset Tanggal, string Metode, string Jumlah, string JumlahDialokasikan,
-    string SisaBelumDialokasikan, string Status, string? NamaPelanggan = null, string? NoReferensi = null);
+    string SisaBelumDialokasikan, string Status, string? NamaPelanggan = null, string? NoReferensi = null,
+    IReadOnlyList<AlokasiPenerimaan>? Alokasi = null, DateTimeOffset? CreatedAt = null, long? CreatedBy = null);
+
+/// <summary>Bagian pembayaran yang ditujukan ke satu nota BON.</summary>
+public record AlokasiPenerimaan(string NomorPenjualan, string Jumlah);

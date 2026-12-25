@@ -19,6 +19,10 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
   - cek plafon kredit sebelum BON diposting;
   - tombol pintas keyboard;
   - proyek test `tests/GRANDEX.Tests` dengan 39 test.
+- **Sprint 2 (selesai):**
+  - pelunasan BON (F9) beserta cetak kuitansinya;
+  - filter Riwayat per jenis pembayaran dan status bayar BON;
+  - tahan dan lanjutkan nota (F10), disimpan di `%LocalAppData%\GRANDEX\parkir.json`.
 
 ## Yang kurang
 
@@ -29,9 +33,9 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 | 1 | ✅ **Cetak ulang struk dari Riwayat** | Detail nota sudah tampil, tapi belum ada tombol cetak. `DokumenStruk` bisa dipakai ulang dari `NotaRiwayat`. | `GET /penjualan/{id}` |
 | 2 | ✅ **Diskon nota (diskon total)** | `PenjualanRequest`/`PenjualanPatch` belum mengirim `diskon_nota`, padahal kontrak mendukungnya. Tambah mode "Diskon nota" di keypad tahap bayar, dan validasi bahwa diskon tidak melebihi subtotal. | `POST/PATCH /penjualan` |
 | 3 | ✅ **Plafon kredit saat BON** | Model `Pelanggan` belum membawa plafon dan piutang berjalan. Saat ini kasir baru tahu ditolak setelah posting. Tampilkan sisa plafon saat memilih pelanggan dan beri peringatan sebelum bayar. | `GET /pelanggan/{id}`, `GET /pelanggan/{id}/piutang` |
-| 4 | ✅ **Pelunasan BON (penerimaan pembayaran)** | Panel F9: pilih pelanggan, nota terbuka urut terlama, uang diterima dibagi otomatis (bisa diubah per nota), sisa jadi titipan. Tunai/transfer; GIRO sengaja ditinggal untuk keuangan. Draft yang belum disahkan ditampilkan agar tidak dicatat dua kali. Belum: cetak kuitansi pelunasan. | `POST /penerimaan-pembayaran`, `PUT /{id}/alokasi`, `GET /pelanggan/{id}/piutang` |
-| 5 | **Filter Riwayat per jenis & status bayar** | Kontrak punya `jenis_pembayaran` dan `status_pembayaran`. Berguna untuk melihat BON yang belum lunas. | `GET /penjualan` |
-| 6 | **Tahan / lanjutkan transaksi (parkir nota)** | Pembeli yang belum selesai belanja bisa disimpan sebagai DRAFT, lalu kasir melayani pembeli berikutnya. Draft yang tidak terpakai perlu bisa dibuka lagi atau dibuang. | `GET /penjualan?status=DRAFT`, `PUT /{id}/detail` |
+| 4 | ✅ **Pelunasan BON (penerimaan pembayaran)** | Panel F9: pilih pelanggan, nota terbuka urut terlama, uang diterima dibagi otomatis (bisa diubah per nota), sisa jadi titipan. Tunai/transfer; GIRO sengaja ditinggal untuk keuangan. Draft yang belum disahkan ditampilkan agar tidak dicatat dua kali. Kuitansi 58/80 mm dicetak setelah draft disimpan atau dari daftar draft, dan menyebut bahwa pelunasannya menunggu disahkan. | `POST /penerimaan-pembayaran`, `PUT /{id}/alokasi`, `GET /pelanggan/{id}/piutang` |
+| 5 | ✅ **Filter Riwayat per jenis & status bayar** | Kontrak punya `jenis_pembayaran` dan `status_pembayaran`. Berguna untuk melihat BON yang belum lunas. Status bayar hanya muncul saat BON dipilih; satu status per kali karena kontrak hanya menerima satu nilai. | `GET /penjualan` |
+| 6 | ✅ **Tahan / lanjutkan transaksi (parkir nota)** | Disimpan di komputer kasir, bukan sebagai DRAFT di server: kontrak tidak punya cara membuang draft penjualan, jadi yang batal dibeli akan menumpuk. Akibatnya nota hanya bisa dilanjutkan di komputer yang sama. Stok tidak ditahan; harga mengikuti katalog terbaru saat dilanjutkan. | — |
 
 ### Prioritas 2: operasional harian
 
@@ -40,15 +44,16 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 | 7 | **Presensi masuk/pulang** | Tombol masuk/pulang shift di layar kasir dan status hari ini. Kirim tanpa body; tangani 409 (shift masih terbuka). | `POST /presensi/masuk`, `POST /presensi/pulang`, `GET /presensi/saya/hari-ini` |
 | 8 | **Rekap/tutup kasir per shift** | Total tunai, QRIS dan BON per kasir per hari untuk mencocokkan laci. Bisa dihitung di klien dari `GET /penjualan` dulu, lalu diusulkan endpoint rekap ke backend. | `GET /penjualan` (sementara) |
 | 9 | **Ganti password sendiri** | Tambahkan di Pengaturan, dengan verifikasi password lama. | `POST /auth/me/password` |
-| 10 | ✅ **Shortcut keyboard** | F2 cari, F3 riwayat, F4 bayar/selesai, F5 diskon nota, F6 tunai, F7 QRIS, F8 BON, Esc kembali/transaksi baru, Ctrl+P cetak struk, Ctrl+S invoice PDF. | — |
+| 10 | ✅ **Shortcut keyboard** | F2 cari, F3 riwayat, F4 bayar/selesai, F5 diskon nota, F6 tunai, F7 QRIS, F8 BON, F9 pelunasan BON, F10 tahan/lanjutkan nota, Esc kembali/transaksi baru, Ctrl+P cetak struk, Ctrl+S invoice PDF. | — |
 
 ### Prioritas 3: kontrak & backend
 
 | # | Hal | Keterangan |
 |---|-----|------------|
-| 11 | **QRIS belum dibedakan dari tunai** | Saat ini QRIS dikirim sebagai `TUNAI` (lihat komentar di `KasirViewModel.cs:757`). Ajukan ke backend field `metode_bayar` (TUNAI/QRIS/…) agar laporan dan rekap shift akurat. |
+| 11 | **QRIS belum dibedakan dari tunai** | Saat ini QRIS dikirim sebagai `TUNAI` (lihat `KasirViewModel.SusunNota`). Ajukan ke backend field `metode_bayar` (TUNAI/QRIS/…) agar laporan dan rekap shift akurat. |
 | 12 | **Uang diterima & kembalian tidak tersimpan** | Hanya ada di struk. Untuk audit laci, usulkan field `uang_diterima` ke backend. |
 | 13a | **Nama kasir di nota** | `Penjualan` hanya punya `created_by` (id). Salinan struk dan invoice dari Riwayat jadi tidak menyebut kasir. Usulkan `nama_pembuat` seperti di `Pelanggan`. |
+| 13b | **Draft penjualan tidak bisa dibuang** | Tidak ada `DELETE /penjualan/{id}`, dan `batal` hanya untuk nota `POSTED`. Kalau nota yang ditahan perlu bisa dilanjutkan dari komputer kasir lain, usulkan endpoint ini lebih dulu. |
 | 13 | **Pembatalan nota** | Sengaja bukan wewenang kasir (`RiwayatApi`). Perlu alur "minta batal" ke supervisor atau cukup didokumentasikan. |
 
 ### Prioritas 4: kualitas & rilis
@@ -66,7 +71,7 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 ## Urutan yang disarankan
 
 1. ~~**Sprint 1:** #1 cetak ulang, #2 diskon nota, #3 plafon kredit, #10 shortcut, #14 test untuk perhitungan nota.~~ Selesai, ditambah invoice PDF.
-2. **Sprint 2:** #4 pelunasan BON, #5 filter Riwayat, #6 parkir nota.
+2. ~~**Sprint 2:** #4 pelunasan BON, #5 filter Riwayat, #6 parkir nota.~~ Selesai, ditambah kuitansi pelunasan.
 3. **Sprint 3:** #7 presensi, #8 rekap shift, #9 ganti password, #15 logging, #17 konfigurasi server.
 4. **Rilis:** #18 paket rilis, #19 CI, #20 README. Diskusikan #11–#13 dengan tim backend secara paralel.
 

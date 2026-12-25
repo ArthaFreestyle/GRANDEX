@@ -10,6 +10,9 @@ public interface IPenerimaanApi
 
     /// <summary>Draft pelanggan ini yang belum disahkan; alokasinya belum mengurangi piutang.</summary>
     Task<IReadOnlyList<Penerimaan>> DraftAsync(long idPelanggan, CancellationToken ct);
+
+    /// <summary>Satu penerimaan lengkap dengan alokasinya.</summary>
+    Task<Penerimaan> AmbilSatuAsync(long id);
 }
 
 public class PenerimaanApi(ErpHttp http) : IPenerimaanApi
@@ -21,4 +24,7 @@ public class PenerimaanApi(ErpHttp http) : IPenerimaanApi
 
     public async Task<IReadOnlyList<Penerimaan>> DraftAsync(long idPelanggan, CancellationToken ct) =>
         await http.AmbilSemuaAsync<Penerimaan>($"{Path}?status=DRAFT&id_pelanggan={idPelanggan}", ct);
+
+    public async Task<Penerimaan> AmbilSatuAsync(long id) =>
+        (await http.KirimAsync<Penerimaan>(HttpMethod.Get, $"{Path}/{id}")).Data;
 }

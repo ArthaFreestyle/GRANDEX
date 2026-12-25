@@ -12,6 +12,8 @@ public class RiwayatApi(ErpHttp http)
     {
         var query = $"{Path}?id_ruang={filter.IdRuang}&status={filter.Status}&size=50&page={halaman}";
         if (filter.Cari.Length > 0) query += "&search=" + Uri.EscapeDataString(filter.Cari);
+        if (filter.JenisPembayaran is { } jenis) query += "&jenis_pembayaran=" + jenis;
+        if (filter.StatusPembayaran is { } bayar) query += "&status_pembayaran=" + bayar;
         if (filter.Dari is { } dari) query += $"&tanggal_dari={dari:yyyy-MM-dd}";
         if (filter.Sampai is { } sampai) query += $"&tanggal_sampai={sampai:yyyy-MM-dd}";
         return http.KirimAsync<List<NotaRiwayat>>(HttpMethod.Get, query, ct: ct);

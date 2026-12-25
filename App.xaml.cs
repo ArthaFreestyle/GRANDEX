@@ -25,11 +25,13 @@ public partial class App : Application
             ?? throw new InvalidOperationException("Api:BaseUrl belum diisi di appsettings.json"));
         builder.Services.AddSingleton<MasukViewModel>();
         builder.Services.AddSingleton(new PengaturanKasir(PengaturanKasir.BerkasBawaan));
+        builder.Services.AddSingleton<ISimpananParkir>(new SimpananParkirBerkas(SimpananParkirBerkas.BerkasBawaan));
         builder.Services.AddSingleton<IPrinterStruk, PrinterWindows>();
         builder.Services.AddSingleton<IInvoicePdf, InvoicePdfWindows>();
         builder.Services.AddSingleton<PengaturanViewModel>();
         builder.Services.AddSingleton<RiwayatViewModel>();
         builder.Services.AddSingleton<PelunasanViewModel>();
+        builder.Services.AddSingleton<ParkirViewModel>();
         builder.Services.AddSingleton<KasirViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();

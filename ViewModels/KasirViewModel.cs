@@ -79,7 +79,7 @@ public partial class KasirViewModel : ObservableObject
     public KasirViewModel(
         IProdukApi produkApi, IPenjualanApi penjualanApi, IPelangganApi pelangganApi, SesiKasir sesi,
         PengaturanKasir pengaturan, IPrinterStruk printer, IInvoicePdf invoice, RiwayatViewModel riwayat,
-        PengaturanViewModel formulirPengaturan, PelunasanViewModel pelunasan)
+        PengaturanViewModel formulirPengaturan, PelunasanViewModel pelunasan, ParkirViewModel parkir)
     {
         _invoice = invoice;
         _produkApi = produkApi;
@@ -99,6 +99,8 @@ public partial class KasirViewModel : ObservableObject
         Pengaturan = formulirPengaturan;
         Pengaturan.Disimpan += Segarkan;
         Pelunasan = pelunasan;
+        Parkir = parkir;
+        Parkir.MintaLanjut += LanjutkanNota;
         _timerPesan = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2200) };
         _timerPesan.Tick += (_, _) =>
         {
@@ -114,6 +116,7 @@ public partial class KasirViewModel : ObservableObject
     public RiwayatViewModel Riwayat { get; }
     public PengaturanViewModel Pengaturan { get; }
     public PelunasanViewModel Pelunasan { get; }
+    public ParkirViewModel Parkir { get; }
 
     /// <summary>Setelah pembayaran dimulai, total yang sudah disebut ke pembeli tidak boleh bergeser.</summary>
     [RelayCommand]
@@ -292,9 +295,14 @@ public partial class KasirViewModel : ObservableObject
 
     public decimal DiskonNota => Ringkasan.DiskonNota;
     public decimal Ppn => Ringkasan.Ppn;
-    public string PpnJudul => _pengaturan.Pilihan is { PungutPpn: true, TarifPpn: var tarif }
-        ? $"PPN {Format.Angka(tarif)}%"
-        : "PPN tidak dipungut";
+
+    /// <summary>Kalau PPN tidak dipungut, barisnya tidak ditampilkan sama sekali.</summary>
+    public bool TampilPpn => _pengaturan.Pilihan.PungutPpn;
+
+    /// <summary>Tanpa PPN dan potongan, subtotal hanya mengulang angka Total.</summary>
+    public bool TampilSubtotal => TampilPpn || Subtotal != Total;
+    public bool AdaDiskonNota => DiskonNota > 0;
+    public string PpnJudul => $"PPN {Format.Angka(_pengaturan.Pilihan.TarifPpn)}%";
 
     /// <summary>Yang dibayar pembeli, selalu rupiah utuh.</summary>
     public decimal Total => Ringkasan.Total;
@@ -303,6 +311,9 @@ public partial class KasirViewModel : ObservableObject
     public string DiskonNotaLabel => DiskonNota > 0 ? "−" + Format.Rupiah(DiskonNota) : Format.Rupiah(0);
     public string PpnLabel => Format.Rupiah(Ppn);
     public string TotalLabel => Format.Rupiah(Total);
+
+    /// <summary>Tanpa "Rp", yang di keranjang ditulis terpisah di tepi kiri.</summary>
+    public string TotalAngka => Format.Angka(Total);
 
     internal bool Tersedia(Produk produk) =>
         produk.Satuan is [var satuan, ..] && SisaDasar(produk) >= satuan.Faktor;
@@ -371,6 +382,84 @@ public partial class KasirViewModel : ObservableObject
         baris.Jumlah = Math.Min(baris.Jumlah, maks);
         LupakanPeringatanStok();
         PilihBaris(baris);
+    }
+
+    // ---------- Tahan & lanjutkan ----------
+
+    private bool BisaTahan() => !Kosong && !Terkunci;
+
+    /// <summary>Sisihkan keranjang ini supaya pembeli berikutnya bisa dilayani dulu.</summary>
+    [RelayCommand(CanExecute = nameof(BisaTahan))]
+    private void Tahan()
+    {
+        var tersimpan = PindahkanKeParkir();
+        if (tersimpan) TampilkanPesan(true, "Nota ditahan. Lanjutkan lewat tombol Ditahan atau F10.");
+        else GalatBayar = GagalMenahan;
+    }
+
+    private const string GagalMenahan =
+        "Nota ditahan, tapi gagal disimpan ke komputer. Lanjutkan sebelum aplikasi ditutup.";
+
+    /// <returns>false kalau notanya hanya ada sampai aplikasi ditutup.</returns>
+    private bool PindahkanKeParkir()
+    {
+        var tersimpan = Parkir.Tahan(new NotaParkir(
+            Guid.NewGuid(), IdRuang, DateTimeOffset.UtcNow, NamaKasir, DiskonNota, Total, _idDraft,
+            [
+                .. Baris.Select(b => new BarisParkir(
+                    b.Produk.Id, b.Nama, b.Satuan.Id, b.Jumlah, b.HargaManual, b.DiskonPersen))
+            ]));
+        Kosongkan();
+        return tersimpan;
+    }
+
+    private void LanjutkanNota(NotaParkir nota)
+    {
+        if (Terkunci)
+        {
+            Parkir.Galat = "Nota di layar kasir masih diproses. Selesaikan dulu, lalu lanjutkan nota ini.";
+            return;
+        }
+        if (_semuaProduk.Count == 0)
+        {
+            Parkir.Galat = "Daftar barang belum dimuat, jadi harganya belum diketahui. Coba lagi sebentar lagi.";
+            return;
+        }
+
+        var katalog = _semuaProduk.Select(p => p.Produk).ToDictionary(p => p.Id);
+        var isi = nota.Baris.Select(b => (Baris: b, Produk: katalog.GetValueOrDefault(b.IdProduct)))
+            .Select(x => (x.Baris, x.Produk, Satuan: x.Produk?.Satuan.FirstOrDefault(s => s.Id == x.Baris.IdSatuan)))
+            .ToList();
+        if (isi.All(x => x.Satuan is null))
+        {
+            Parkir.Galat = "Semua barang di nota ini sudah tidak dijual di ruang ini.";
+            return;
+        }
+
+        // Keranjang yang sedang diisi ikut ditahan, bukan ditimpa.
+        List<string> catatan = [];
+        if (!Kosong && !PindahkanKeParkir()) catatan.Add(GagalMenahan);
+        Kosongkan();
+        foreach (var (baris, produk, satuan) in isi)
+        {
+            if (satuan is null) continue;
+            Baris.Add(new BarisKeranjangViewModel(this, produk!)
+            {
+                Satuan = satuan, Jumlah = baris.Jumlah, HargaManual = baris.HargaManual, DiskonPersen = baris.DiskonPersen
+            });
+        }
+        _diskonNota = nota.DiskonNota;
+        _idDraft = nota.IdDraft;
+        Parkir.Keluarkan(nota);
+        Parkir.Tutup();
+
+        // Jumlah tidak dipotong diam-diam kalau stoknya berkurang; tombol Bayar yang menyebut barang mana yang kurang.
+        if (isi.Where(x => x.Satuan is null).Select(x => x.Baris.Nama).ToList() is { Count: > 0 } hilang)
+            catatan.Add("Tidak dijual lagi, jadi dikeluarkan: " + string.Join(", ", hilang) + ".");
+        if (Total != nota.Total)
+            catatan.Add($"Total berubah dari {Format.Rupiah(nota.Total)} menjadi {TotalLabel} sejak nota ditahan.");
+        if (catatan.Count > 0) GalatBayar = string.Join(" ", catatan);
+        Segarkan();
     }
 
     // ---------- Keypad ----------
@@ -546,7 +635,7 @@ public partial class KasirViewModel : ObservableObject
     /// <summary>Tombol pintas yang berlaku di tahap ini, supaya kasir tidak perlu menghafalnya.</summary>
     public string PintasanLabel => IsBayar
         ? "F4 selesai · F6 tunai · F7 QRIS · F8 BON · Esc kembali"
-        : "F2 cari · F3 riwayat · F4 bayar · F5 diskon nota";
+        : "F2 cari · F3 riwayat · F4 bayar · F5 diskon · F10 tahan";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AdaGalatBayar))]
@@ -969,6 +1058,7 @@ public partial class KasirViewModel : ObservableObject
     /// <summary>Mulai bersih untuk kasir atau ruang lain.</summary>
     public void Reset()
     {
+        Parkir.Muat();
         // Nota yang statusnya belum pasti tetap harus diselesaikan, siapa pun yang masuk.
         if (_statusBelumPasti) return;
         _semuaProduk = [];
@@ -997,6 +1087,7 @@ public partial class KasirViewModel : ObservableObject
         BayarCommand.NotifyCanExecuteChanged();
         SelesaiCommand.NotifyCanExecuteChanged();
         AturDiskonNotaCommand.NotifyCanExecuteChanged();
+        TahanCommand.NotifyCanExecuteChanged();
         KeluarCommand.NotifyCanExecuteChanged();
     }
 }
