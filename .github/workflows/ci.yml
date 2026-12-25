@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# Commit baru di PR yang sama menggantikan pemeriksaan yang masih berjalan.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Build dan test
+    # WPF hanya bisa dibangun dan dijalankan di Windows.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          # 11 untuk membangun, karena kodenya memakai C# terbaru; 6 untuk menjalankan test di runtime aplikasinya.
+          dotnet-version: |
+            6.0.x
+            11.0.x
+
+      # Proyek test merujuk aplikasinya, jadi keduanya ikut dibangun.
+      - name: Build
+        run: dotnet build tests/GRANDEX.Tests --configuration Release
+
+      - name: Test
+        run: dotnet test tests/GRANDEX.Tests --configuration Release --no-build
