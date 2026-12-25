@@ -60,7 +60,7 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 | 15 | ✅ **Logging ke berkas** | `LogBerkas` menulis satu berkas per hari ke `%LocalAppData%\GRANDEX\log`, disimpan 30 hari. Isinya galat API, posting yang berhasil atau statusnya belum pasti, barang yang hilang atau ganda di katalog, sesi, printer, invoice, dan galat yang mematikan aplikasi. Password, token, isi permintaan, dan kata yang dicari tidak ikut dicatat. |
 | 16 | ✅ **Penanganan koneksi putus** | Tanda "Tidak terhubung" di bawah nama kasir selama server tidak terjangkau (`StatusKoneksi`). Diketahui dari permintaan biasa dan dari `/health`: tiap 15 detik saat sepi, tiap 5 detik selama putus. Begitu tersambung, stok diambil ulang kalau keranjang kosong. Mode offline penuh tidak disarankan karena stok dan nomor nota dikelola server. |
 | 18 | **Paket rilis** | Publish profile self-contained `win-x86`/`win-x64` untuk Windows 7 SP1, installer (Inno Setup/MSIX), versi aplikasi tampil di Pengaturan. Alamat server (`BaseUrl` di `appsettings.json`) diisi sekali saat pemasangan, dengan uji koneksi ke `/health`; tidak ada di layar kasir karena karyawan tidak perlu mengubahnya (dulu #17). |
-| 19 | **CI** | GitHub Actions: `dotnet build` dan `dotnet test` di setiap PR. |
+| 19 | ✅ **CI** | GitHub Actions (`.github/workflows/ci.yml`): `dotnet build` dan `dotnet test` di Windows, untuk setiap PR dan setiap perubahan di `master`. |
 | 20 | **README** | Cara menjalankan, konfigurasi server, printer yang didukung, dan kebutuhan Windows 7 (KB update, VC++ runtime). |
 
 ## Urutan yang disarankan
@@ -68,7 +68,7 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 1. ~~**Sprint 1:** #1 cetak ulang, #2 diskon nota, #3 plafon kredit, #10 shortcut, #14 test untuk perhitungan nota.~~ Selesai, ditambah invoice PDF.
 2. ~~**Sprint 2:** #4 pelunasan BON, #5 filter Riwayat, #6 parkir nota.~~ Selesai, ditambah kuitansi pelunasan.
 3. ~~**Sprint 3:** #15 logging, #16 penanganan koneksi putus.~~ Selesai.
-4. **Rilis:** #18 paket rilis, #19 CI, #20 README. Diskusikan #11, #12, #13a, dan #13b dengan tim backend secara paralel.
+4. **Rilis:** ~~#19 CI~~ (selesai), #18 paket rilis, #20 README. Diskusikan #11, #12, #13a, dan #13b dengan tim backend secara paralel.
 
 ## Di luar cakupan aplikasi kasir
 
