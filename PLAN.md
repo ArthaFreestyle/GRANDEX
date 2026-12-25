@@ -61,14 +61,14 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 | 16 | ✅ **Penanganan koneksi putus** | Tanda "Tidak terhubung" di bawah nama kasir selama server tidak terjangkau (`StatusKoneksi`). Diketahui dari permintaan biasa dan dari `/health`: tiap 15 detik saat sepi, tiap 5 detik selama putus. Begitu tersambung, stok diambil ulang kalau keranjang kosong. Mode offline penuh tidak disarankan karena stok dan nomor nota dikelola server. |
 | 18 | ✅ **Paket rilis** | `rilis\buat.ps1` membuat satu installer (Inno Setup 6) untuk Windows 7 SP1 ke atas, 32-bit dan 64-bit, tanpa perlu memasang .NET. Naikkan `<Version>` di `GRANDEX.csproj` setiap rilis; versinya tampil di Pengaturan. Alamat server diisi saat pemasangan dan diuji ke `/health`, dan pembaruan mempertahankannya; tidak ada di layar kasir karena karyawan tidak perlu mengubahnya (dulu #17). Belum dicoba di Windows 7 sungguhan. Installer belum ditandatangani, jadi SmartScreen bisa memberi peringatan. |
 | 19 | ✅ **CI** | GitHub Actions (`.github/workflows/ci.yml`): `dotnet build` dan `dotnet test` di Windows, untuk setiap PR dan setiap perubahan di `master`. |
-| 20 | **README** | Cara menjalankan, konfigurasi server, printer yang didukung, dan kebutuhan Windows 7 (KB update, VC++ runtime). |
+| 20 | ✅ **README** | Cara memasang, kebutuhan Windows 7, printer, letak log dan berkas lain, tombol pintas, dan cara merilis versi baru. |
 
 ## Urutan yang disarankan
 
 1. ~~**Sprint 1:** #1 cetak ulang, #2 diskon nota, #3 plafon kredit, #10 shortcut, #14 test untuk perhitungan nota.~~ Selesai, ditambah invoice PDF.
 2. ~~**Sprint 2:** #4 pelunasan BON, #5 filter Riwayat, #6 parkir nota.~~ Selesai, ditambah kuitansi pelunasan.
 3. ~~**Sprint 3:** #15 logging, #16 penanganan koneksi putus.~~ Selesai.
-4. **Rilis:** ~~#19 CI, #18 paket rilis~~ (selesai), #20 README. Diskusikan #11, #12, #13a, dan #13b dengan tim backend secara paralel.
+4. ~~**Rilis:** #18 paket rilis, #19 CI, #20 README.~~ Selesai. Sisanya usulan ke backend: diskusikan #11, #12, #13a, dan #13b dengan tim backend secara paralel.
 
 ## Di luar cakupan aplikasi kasir
 
