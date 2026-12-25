@@ -1,15 +1,21 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using GRANDEX.Models;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GRANDEX.Api;
 
 /// <summary>Satu pintu ke backend: JSON snake_case, buka amplop, dan ubah kegagalan jadi ApiException.</summary>
-public class ErpHttp(IHttpClientFactory factory)
+public class ErpHttp(IHttpClientFactory factory, ILogger<ErpHttp>? log = null)
 {
+    private readonly ILogger _log = log ?? NullLogger<ErpHttp>.Instance;
+
     /// <summary>Klien yang menyertakan token sesi lewat AuthHandler.</summary>
     public const string Sesi = "erp";
 
@@ -29,11 +35,18 @@ public class ErpHttp(IHttpClientFactory factory)
         if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+        var lama = Stopwatch.StartNew();
         try
         {
             using var response = await factory.CreateClient(klien).SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
-                throw new ApiException(await BacaGalatAsync(response, ct), response.StatusCode);
+            {
+                var pesan = await BacaGalatAsync(response, ct);
+                _log.Log((int)response.StatusCode >= 500 ? LogLevel.Error : LogLevel.Warning,
+                    "{Metode} {Path} dijawab {Status} setelah {Lama} ms: {Pesan}",
+                    metode, UntukLog(path), (int)response.StatusCode, lama.ElapsedMilliseconds, pesan);
+                throw new ApiException(pesan, response.StatusCode);
+            }
 
             return await response.Content.ReadFromJsonAsync<Amplop<T>>(Json, ct)
                    ?? throw new JsonException("Jawaban kosong");
@@ -41,13 +54,19 @@ public class ErpHttp(IHttpClientFactory factory)
         catch (Exception e) when (e is HttpRequestException ||
                                   (e is OperationCanceledException && !ct.IsCancellationRequested))
         {
+            _log.LogError(e, "{Metode} {Path} tidak mendapat jawaban setelah {Lama} ms",
+                metode, UntukLog(path), lama.ElapsedMilliseconds);
             throw new ApiException("Tidak bisa terhubung ke server. Periksa jaringan, lalu coba lagi.", sebab: e);
         }
         catch (JsonException e)
         {
+            _log.LogError(e, "{Metode} {Path} dijawab dengan isi yang tidak dikenali", metode, UntukLog(path));
             throw new ApiException("Jawaban server tidak dikenali.", sebab: e);
         }
     }
+
+    /// <summary>Kata yang dicari bisa berupa nama pelanggan, jadi tidak ikut dicatat.</summary>
+    private static string UntukLog(string path) => Regex.Replace(path, "(?<=[?&]search=)[^&]*", "***");
 
     /// <summary>Ambil seluruh halaman dari sebuah endpoint daftar.</summary>
     /// <exception cref="ApiException">
@@ -58,13 +77,21 @@ public class ErpHttp(IHttpClientFactory factory)
     {
         var pemisah = path.Contains('?') ? '&' : '?';
         var hasil = new List<T>();
+        var rincian = new List<(int Baris, long? TotalItem, long? TotalPage)>();
         long seharusnya = 0;
         for (var halaman = 1; ; halaman++)
         {
             var isi = await KirimAsync<List<T>>(HttpMethod.Get, $"{path}{pemisah}size=100&page={halaman}", ct: ct);
             hasil.AddRange(isi.Data);
+            rincian.Add((isi.Data.Count, isi.Paging?.TotalItem, isi.Paging?.TotalPage));
             seharusnya = Math.Max(seharusnya, isi.Paging?.TotalItem ?? 0);
             if (isi.Paging is not null && halaman < isi.Paging.TotalPage) continue;
+
+            // Dicatat juga kalau daftarnya tetap diterima: total yang berubah di tengah jalan patut dicurigai.
+            if (hasil.Count < seharusnya || rincian.DistinctBy(r => r.TotalItem).Count() > 1)
+                _log.LogWarning("Halaman {Path} tidak cocok, terbaca {Jumlah} dari {Seharusnya}: {Rincian}",
+                    UntukLog(path), hasil.Count, seharusnya, string.Join("; ", rincian.Select((r, i) =>
+                        $"hal {i + 1} = {r.Baris} baris, total_item {r.TotalItem}, total_page {r.TotalPage}")));
             return hasil.Count >= seharusnya
                 ? hasil
                 : throw new ApiException($"Daftar dari server tidak lengkap ({hasil.Count} dari {seharusnya}). Coba lagi.");

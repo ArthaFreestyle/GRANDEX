@@ -11,5 +11,5 @@ public static class Waktu
     public static string Label(DateTimeOffset waktu) =>
         KeWib(waktu).ToString("d MMM yyyy '·' HH.mm", CultureInfo.GetCultureInfo("id-ID"));
 
-    private static DateTimeOffset KeWib(DateTimeOffset waktu) => waktu.ToOffset(Wib);
+    internal static DateTimeOffset KeWib(DateTimeOffset waktu) => waktu.ToOffset(Wib);
 }
