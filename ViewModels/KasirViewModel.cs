@@ -47,6 +47,14 @@ public partial class KasirViewModel : ObservableObject
     private IReadOnlyList<ProdukItemViewModel> _semuaProduk = [];
     private DateTime _katalogDimuat;
     private readonly DispatcherTimer _timerLatar;
+    private readonly StatusKoneksi _koneksi;
+    private readonly DispatcherTimer _timerKoneksi;
+
+    /// <summary>Koneksi sempat putus, jadi stok di layar perlu diambil ulang begitu tersambung.</summary>
+    private volatile bool _stokTertinggal;
+
+    /// <summary>Kapan stok di layar terakhir benar-benar diterima dari server.</summary>
+    private DateTimeOffset? _stokPer;
 
     /// <summary>Hanya jawaban permintaan katalog terakhir yang dipakai; yang lebih lama bisa berisi stok sebelum nota terakhir.</summary>
     private int _versiKatalog;
@@ -82,7 +90,7 @@ public partial class KasirViewModel : ObservableObject
         IProdukApi produkApi, IPenjualanApi penjualanApi, IPelangganApi pelangganApi, SesiKasir sesi,
         PengaturanKasir pengaturan, IPrinterStruk printer, IInvoicePdf invoice, RiwayatViewModel riwayat,
         PengaturanViewModel formulirPengaturan, PelunasanViewModel pelunasan, ParkirViewModel parkir,
-        ILogger<KasirViewModel>? log = null)
+        StatusKoneksi koneksi, ILogger<KasirViewModel>? log = null)
     {
         _log = log;
         _invoice = invoice;
@@ -115,6 +123,18 @@ public partial class KasirViewModel : ObservableObject
         _timerLatar = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         _timerLatar.Tick += (_, _) => _ = MuatDiLatarAsync();
         _timerLatar.Start();
+
+        _koneksi = koneksi;
+        _koneksi.Berubah += () =>
+        {
+            if (_koneksi.Putus) _stokTertinggal = true;
+            // Aman dari luar thread UI: WPF meneruskan sendiri perubahan properti biasa.
+            OnPropertyChanged(nameof(KoneksiPutus));
+            OnPropertyChanged(nameof(KeteranganKoneksi));
+        };
+        _timerKoneksi = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _timerKoneksi.Tick += (_, _) => _ = PeriksaKoneksiAsync();
+        _timerKoneksi.Start();
     }
 
     public RiwayatViewModel Riwayat { get; }
@@ -161,7 +181,7 @@ public partial class KasirViewModel : ObservableObject
     private async Task MuatDiLatarAsync()
     {
         if (_sesi is not { User: not null, Ruang: not null } || !IsJual || !Kosong || Terkunci
-            || MuatCommand.IsRunning || DateTime.UtcNow - _katalogDimuat < SelangLatar)
+            || _koneksi.Putus || MuatCommand.IsRunning || DateTime.UtcNow - _katalogDimuat < SelangLatar)
             return;
         // Dicatat sebelum meminta, supaya server yang lambat tidak membuat permintaan menumpuk.
         _katalogDimuat = DateTime.UtcNow;
@@ -172,6 +192,25 @@ public partial class KasirViewModel : ObservableObject
         catch (ApiException)
         {
         }
+    }
+
+    // ---------- Koneksi ----------
+
+    public bool KoneksiPutus => _koneksi.Putus;
+
+    public string KeteranganKoneksi =>
+        (_stokPer is { } per ? $"Stok terakhir diperbarui pukul {Waktu.Pukul(per)}. " : "") +
+        "Aplikasi menyambung lagi sendiri begitu server terjangkau.";
+
+    internal async Task PeriksaKoneksiAsync()
+    {
+        if (_sesi.User is null) return;
+        await _koneksi.PeriksaAsync();
+        if (_koneksi.Putus || !_stokTertinggal) return;
+        // Kalau keranjang sedang terisi, stoknya diambil begitu keranjang kosong atau saat Bayar ditekan.
+        _stokTertinggal = false;
+        _katalogDimuat = DateTime.MinValue;
+        await MuatDiLatarAsync();
     }
 
     private long IdRuang => _sesi.Ruang?.Id ?? throw new InvalidOperationException("Ruang belum dipilih");
@@ -195,6 +234,8 @@ public partial class KasirViewModel : ObservableObject
             SaringProduk();
         }
         _katalogDimuat = DateTime.UtcNow;
+        _stokPer = DateTimeOffset.UtcNow;
+        GalatDaftar = null; // Bisa berhasil dimuat di latar setelah kasir melihat pesan gagal.
         Segarkan();
         if (Total != totalLama) TampilkanPesan(false, "Harga di keranjang diperbarui mengikuti server.");
     }
@@ -1070,6 +1111,7 @@ public partial class KasirViewModel : ObservableObject
         // Nota yang statusnya belum pasti tetap harus diselesaikan, siapa pun yang masuk.
         if (_statusBelumPasti) return;
         _semuaProduk = [];
+        _stokPer = null;
         _stok.Clear();
         _versiKatalog++; // Jawaban yang masih di jalan milik ruang sebelumnya.
         _metode = MetodeBayar.Tunai;

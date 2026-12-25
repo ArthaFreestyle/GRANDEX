@@ -41,9 +41,6 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 
 | # | Fitur | Keterangan | Endpoint |
 |---|-------|------------|----------|
-| 7 | **Presensi masuk/pulang** | Tombol masuk/pulang shift di layar kasir dan status hari ini. Kirim tanpa body; tangani 409 (shift masih terbuka). | `POST /presensi/masuk`, `POST /presensi/pulang`, `GET /presensi/saya/hari-ini` |
-| 8 | **Rekap/tutup kasir per shift** | Total tunai, QRIS dan BON per kasir per hari untuk mencocokkan laci. Bisa dihitung di klien dari `GET /penjualan` dulu, lalu diusulkan endpoint rekap ke backend. | `GET /penjualan` (sementara) |
-| 9 | **Ganti password sendiri** | Tambahkan di Pengaturan, dengan verifikasi password lama. | `POST /auth/me/password` |
 | 10 | ✅ **Shortcut keyboard** | F2 cari, F3 riwayat, F4 bayar/selesai, F5 diskon nota, F6 tunai, F7 QRIS, F8 BON, F9 pelunasan BON, F10 tahan/lanjutkan nota, Esc kembali/transaksi baru, Ctrl+P cetak struk, Ctrl+S invoice PDF. | — |
 
 ### Prioritas 3: kontrak & backend
@@ -54,7 +51,6 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 | 12 | **Uang diterima & kembalian tidak tersimpan** | Hanya ada di struk. Untuk audit laci, usulkan field `uang_diterima` ke backend. |
 | 13a | **Nama kasir di nota** | `Penjualan` hanya punya `created_by` (id). Salinan struk dan invoice dari Riwayat jadi tidak menyebut kasir. Usulkan `nama_pembuat` seperti di `Pelanggan`. |
 | 13b | **Draft penjualan tidak bisa dibuang** | Tidak ada `DELETE /penjualan/{id}`, dan `batal` hanya untuk nota `POSTED`. Kalau nota yang ditahan perlu bisa dilanjutkan dari komputer kasir lain, usulkan endpoint ini lebih dulu. |
-| 13 | **Pembatalan nota** | Sengaja bukan wewenang kasir (`RiwayatApi`). Perlu alur "minta batal" ke supervisor atau cukup didokumentasikan. |
 
 ### Prioritas 4: kualitas & rilis
 
@@ -62,9 +58,8 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 |---|-----|------------|
 | 14 | ✅ **Unit test** (tahap awal) | Belum ada proyek test. Mulai dari logika murni: perhitungan subtotal/diskon/PPN/pembulatan, `UangCepat`, `PenjualanApi.PostingAsync` (posting ulang, 409, jawaban hilang), `SesiKasir.PerbaruiTokenAsync` (refresh bersamaan). `IPenjualanApi`/`IProdukApi`/`IPelangganApi` sudah berupa interface, jadi mudah di-mock. |
 | 15 | ✅ **Logging ke berkas** | `LogBerkas` menulis satu berkas per hari ke `%LocalAppData%\GRANDEX\log`, disimpan 30 hari. Isinya galat API, posting yang berhasil atau statusnya belum pasti, barang yang hilang atau ganda di katalog, sesi, printer, invoice, dan galat yang mematikan aplikasi. Password, token, isi permintaan, dan kata yang dicari tidak ikut dicatat. |
-| 16 | **Penanganan koneksi putus** | Indikator online/offline, dan pesan yang jelas saat server tidak terjangkau. Mode offline penuh tidak disarankan karena stok dan nomor nota dikelola server. |
-| 17 | **Konfigurasi server dari aplikasi** | `BaseUrl` hanya ada di `appsettings.json`. Sediakan isian di Pengaturan atau di layar masuk, dengan uji koneksi ke `/health`. |
-| 18 | **Paket rilis** | Publish profile self-contained `win-x86`/`win-x64` untuk Windows 7 SP1, installer (Inno Setup/MSIX), versi aplikasi tampil di Pengaturan. |
+| 16 | ✅ **Penanganan koneksi putus** | Tanda "Tidak terhubung" di bawah nama kasir selama server tidak terjangkau (`StatusKoneksi`). Diketahui dari permintaan biasa dan dari `/health`: tiap 15 detik saat sepi, tiap 5 detik selama putus. Begitu tersambung, stok diambil ulang kalau keranjang kosong. Mode offline penuh tidak disarankan karena stok dan nomor nota dikelola server. |
+| 18 | **Paket rilis** | Publish profile self-contained `win-x86`/`win-x64` untuk Windows 7 SP1, installer (Inno Setup/MSIX), versi aplikasi tampil di Pengaturan. Alamat server (`BaseUrl` di `appsettings.json`) diisi sekali saat pemasangan, dengan uji koneksi ke `/health`; tidak ada di layar kasir karena karyawan tidak perlu mengubahnya (dulu #17). |
 | 19 | **CI** | GitHub Actions: `dotnet build` dan `dotnet test` di setiap PR. |
 | 20 | **README** | Cara menjalankan, konfigurasi server, printer yang didukung, dan kebutuhan Windows 7 (KB update, VC++ runtime). |
 
@@ -72,9 +67,16 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 
 1. ~~**Sprint 1:** #1 cetak ulang, #2 diskon nota, #3 plafon kredit, #10 shortcut, #14 test untuk perhitungan nota.~~ Selesai, ditambah invoice PDF.
 2. ~~**Sprint 2:** #4 pelunasan BON, #5 filter Riwayat, #6 parkir nota.~~ Selesai, ditambah kuitansi pelunasan.
-3. **Sprint 3:** #7 presensi, #8 rekap shift, #9 ganti password, ~~#15 logging~~ (selesai), #17 konfigurasi server.
-4. **Rilis:** #18 paket rilis, #19 CI, #20 README. Diskusikan #11–#13 dengan tim backend secara paralel.
+3. ~~**Sprint 3:** #15 logging, #16 penanganan koneksi putus.~~ Selesai.
+4. **Rilis:** #18 paket rilis, #19 CI, #20 README. Diskusikan #11, #12, #13a, dan #13b dengan tim backend secara paralel.
 
 ## Di luar cakupan aplikasi kasir
 
 Modul berikut ada di kontrak tetapi bukan peran `CASHIER` dan sebaiknya tetap di aplikasi admin/inventaris: pembelian, retur, mutasi, pemakaian, saldo awal, stok opname, periode, master data (produk, satuan, supplier, ruang, user, role), pembayaran utang, laporan, dan kanal SIPLah.
+
+Diputuskan 25 Desember 2026: GRANDEX hanya untuk urusan kasir, selain itu masuk aplikasi lain. Yang tadinya ada di rencana ini dan dikeluarkan (nomornya tidak dipakai ulang):
+
+- **#7 Presensi masuk/pulang** (`/presensi/*`).
+- **#8 Rekap/tutup kasir per shift.** Yang memakai GRANDEX karyawan, dan rekap tidak berguna bagi mereka.
+- **#9 Ganti password sendiri** (`POST /auth/me/password`).
+- **#13 Persetujuan batal nota** oleh supervisor. Kasir tetap tidak bisa membatalkan nota dari sini (`RiwayatApi`).

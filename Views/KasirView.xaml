@@ -35,7 +35,30 @@
                                     Command="{Binding Pelunasan.BukaCommand}" AutomationProperties.Name="Pelunasan BON" ToolTip="Terima pelunasan BON (F9)" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource Teks.Kuat}" TextTrimming="CharacterEllipsis" Text="{Binding NamaKasir}" />
-                                <TextBlock Style="{StaticResource Teks.Caption}" TextTrimming="CharacterEllipsis" Text="{Binding NamaRuang}" />
+                                <!-- Bergantian di tempat yang sama, supaya barang di bawahnya tidak bergeser saat koneksi putus. -->
+                                <Grid Height="22">
+                                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding NamaRuang}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Teks.Caption}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding KoneksiPutus}" Value="True">
+                                                        <Setter Property="Visibility" Value="Hidden" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Border Padding="6,0,8,0" CornerRadius="11" HorizontalAlignment="Left" Background="{StaticResource DangerTint}"
+                                            ToolTip="{Binding KeteranganKoneksi}"
+                                            Visibility="{Binding KoneksiPutus, Converter={StaticResource BoolKeVisibility}}">
+                                        <DockPanel>
+                                            <ui:Ikon Width="14" Height="14" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                     Data="{StaticResource Ikon.Peringatan}" Foreground="{StaticResource TextDanger}" />
+                                            <TextBlock Style="{StaticResource Teks.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource TextDanger}" Text="Tidak terhubung" AutomationProperties.LiveSetting="Polite" />
+                                        </DockPanel>
+                                    </Border>
+                                </Grid>
                             </StackPanel>
                         </DockPanel>
                         <DockPanel>
