@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 
 namespace GRANDEX.Services;
 
@@ -30,12 +31,12 @@ public interface ISimpananParkir
     void Hapus(Guid id);
 }
 
-public class SimpananParkirBerkas(string berkas) : ISimpananParkir
+public class SimpananParkirBerkas(string berkas, ILogger<SimpananParkirBerkas>? log = null) : ISimpananParkir
 {
     public static string BerkasBawaan => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GRANDEX", "parkir.json");
 
-    private List<NotaParkir> _semua = Baca(berkas);
+    private List<NotaParkir> _semua = Baca(berkas, log);
 
     public IReadOnlyList<NotaParkir> Semua => _semua;
 
@@ -65,11 +66,12 @@ public class SimpananParkirBerkas(string berkas) : ISimpananParkir
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            log?.LogError(e, "Nota yang ditahan gagal ditulis ke {Berkas}", berkas);
             return false;
         }
     }
 
-    private static List<NotaParkir> Baca(string berkas)
+    private static List<NotaParkir> Baca(string berkas, ILogger? log)
     {
         try
         {
@@ -79,6 +81,7 @@ public class SimpananParkirBerkas(string berkas) : ISimpananParkir
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
+            log?.LogError(e, "Nota yang ditahan di {Berkas} tidak terbaca, jadi dianggap kosong", berkas);
             return [];
         }
     }

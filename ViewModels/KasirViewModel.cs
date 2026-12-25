@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using GRANDEX.Api;
 using GRANDEX.Models;
 using GRANDEX.Services;
+using Microsoft.Extensions.Logging;
 
 namespace GRANDEX.ViewModels;
 
@@ -41,6 +42,7 @@ public partial class KasirViewModel : ObservableObject
     private readonly PengaturanKasir _pengaturan;
     private readonly IPrinterStruk _printer;
     private readonly IInvoicePdf _invoice;
+    private readonly ILogger? _log;
     private readonly DispatcherTimer _timerPesan;
     private IReadOnlyList<ProdukItemViewModel> _semuaProduk = [];
     private DateTime _katalogDimuat;
@@ -79,8 +81,10 @@ public partial class KasirViewModel : ObservableObject
     public KasirViewModel(
         IProdukApi produkApi, IPenjualanApi penjualanApi, IPelangganApi pelangganApi, SesiKasir sesi,
         PengaturanKasir pengaturan, IPrinterStruk printer, IInvoicePdf invoice, RiwayatViewModel riwayat,
-        PengaturanViewModel formulirPengaturan, PelunasanViewModel pelunasan, ParkirViewModel parkir)
+        PengaturanViewModel formulirPengaturan, PelunasanViewModel pelunasan, ParkirViewModel parkir,
+        ILogger<KasirViewModel>? log = null)
     {
+        _log = log;
         _invoice = invoice;
         _produkApi = produkApi;
         _penjualanApi = penjualanApi;
@@ -899,9 +903,13 @@ public partial class KasirViewModel : ObservableObject
                 _idDraft = draft.Id;
                 var totalServer = ErpHttp.Desimal(draft.Total);
                 if (totalServer != Total)
+                {
+                    _log?.LogError("Total draft id {Id} berbeda: server {Server}, layar {Layar}",
+                        draft.Id, totalServer, Total);
                     throw new ApiException(
                         $"Total di server {Format.Rupiah(totalServer)}, berbeda dengan layar ini. Nota belum disimpan.",
                         HttpStatusCode.UnprocessableEntity);
+                }
             }
 
             var nota = await _penjualanApi.PostingAsync(_idDraft!.Value);

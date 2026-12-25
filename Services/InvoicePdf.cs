@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Microsoft.Extensions.Logging;
 
 namespace GRANDEX.Services;
 
@@ -23,7 +24,7 @@ public record InvoiceTersimpan(string Berkas, bool Dibuka);
 public class InvoiceException(string pesan, Exception? sebab = null) : Exception(pesan, sebab);
 
 /// <summary>Menyimpan invoice ke Documents\GRANDEX\Invoice, satu berkas per nomor nota.</summary>
-public class InvoicePdfWindows : IInvoicePdf
+public class InvoicePdfWindows(ILogger<InvoicePdfWindows> log) : IInvoicePdf
 {
     public static string FolderBawaan => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "GRANDEX", "Invoice");
@@ -50,7 +51,7 @@ public class InvoicePdfWindows : IInvoicePdf
         return "Invoice " + new string([.. nomor.Select(c => tidakBoleh.Contains(c) ? '-' : c)]);
     }
 
-    private static string Tulis(byte[] isi, string nama)
+    private string Tulis(byte[] isi, string nama)
     {
         try
         {
@@ -70,6 +71,7 @@ public class InvoicePdfWindows : IInvoicePdf
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            log.LogError(e, "Invoice gagal disimpan ke {Folder}", FolderBawaan);
             throw new InvoiceException("Invoice gagal disimpan ke folder Documents. " + e.Message, e);
         }
     }

@@ -1,6 +1,8 @@
 using System.Net;
 using GRANDEX.Api;
 using GRANDEX.Models;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GRANDEX.Services;
 
@@ -8,8 +10,10 @@ namespace GRANDEX.Services;
 /// Sesi login yang sedang berjalan. Disimpan terenkripsi supaya aplikasi yang ditutup lalu dibuka lagi
 /// tidak meminta kredensial, tetapi paling lama <see cref="Masa"/> sejak kredensial terakhir diketik.
 /// </summary>
-public class SesiKasir(AuthApi auth, ISimpananSesi simpanan) : IDisposable
+public class SesiKasir(AuthApi auth, ISimpananSesi simpanan, ILogger<SesiKasir>? log = null) : IDisposable
 {
+    private readonly ILogger _log = log ?? NullLogger<SesiKasir>.Instance;
+
     /// <summary>Kira-kira satu hari kerja dengan dua shift; setelah itu kredensial harus diketik lagi.</summary>
     public static readonly TimeSpan Masa = TimeSpan.FromHours(18);
 
@@ -51,6 +55,7 @@ public class SesiKasir(AuthApi auth, ISimpananSesi simpanan) : IDisposable
         _login = hasil;
         AturBatas(Jam() + Masa);
         Simpan();
+        _log.LogInformation("User id {User} masuk", hasil.User.Id);
         return hasil;
     }
 
@@ -81,11 +86,13 @@ public class SesiKasir(AuthApi auth, ISimpananSesi simpanan) : IDisposable
 
             if (hasil.Aktif is null && _idUserRole is { } grant)
                 _login = await auth.GantiKonteksAsync(hasil.Token, grant);
+            _log.LogInformation("Sesi user id {User} dilanjutkan", _login.User.Id);
             return _login;
         }
         catch (ApiException e) when (Ditolak(e))
         {
             // Refresh token kedaluwarsa, dicabut, atau akunnya dinonaktifkan.
+            _log.LogWarning("Sesi tersimpan ditolak server; kasir harus masuk lagi");
             Hapus();
             return null;
         }
@@ -106,6 +113,7 @@ public class SesiKasir(AuthApi auth, ISimpananSesi simpanan) : IDisposable
     public async Task KeluarAsync()
     {
         var refresh = _refreshToken;
+        if (_login is { } login) _log.LogInformation("User id {User} keluar", login.User.Id);
         Hapus();
         if (refresh is null) return;
         try
@@ -152,6 +160,7 @@ public class SesiKasir(AuthApi auth, ISimpananSesi simpanan) : IDisposable
         }
         catch (ApiException e) when (Ditolak(e))
         {
+            _log.LogWarning("Sesi berakhir: token tidak bisa diperbarui");
             Hapus();
             Berakhir?.Invoke();
             throw SesiHabis();
@@ -187,6 +196,7 @@ public class SesiKasir(AuthApi auth, ISimpananSesi simpanan) : IDisposable
     {
         var refresh = _refreshToken;
         if (_login is null) return;
+        _log.LogInformation("Sesi berakhir: sudah {Jam} jam sejak masuk", Masa.TotalHours);
         Hapus();
         Berakhir?.Invoke();
         if (refresh is not null) _ = CabutAsync(refresh);

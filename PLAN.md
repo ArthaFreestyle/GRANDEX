@@ -61,7 +61,7 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 | # | Hal | Keterangan |
 |---|-----|------------|
 | 14 | ✅ **Unit test** (tahap awal) | Belum ada proyek test. Mulai dari logika murni: perhitungan subtotal/diskon/PPN/pembulatan, `UangCepat`, `PenjualanApi.PostingAsync` (posting ulang, 409, jawaban hilang), `SesiKasir.PerbaruiTokenAsync` (refresh bersamaan). `IPenjualanApi`/`IProdukApi`/`IPelangganApi` sudah berupa interface, jadi mudah di-mock. |
-| 15 | **Logging ke berkas** | Belum ada `ILogger`. Catat galat API dan posting yang statusnya belum pasti ke `%LocalAppData%\GRANDEX\log` untuk investigasi di toko. |
+| 15 | ✅ **Logging ke berkas** | `LogBerkas` menulis satu berkas per hari ke `%LocalAppData%\GRANDEX\log`, disimpan 30 hari. Isinya galat API, posting yang berhasil atau statusnya belum pasti, barang yang hilang atau ganda di katalog, sesi, printer, invoice, dan galat yang mematikan aplikasi. Password, token, isi permintaan, dan kata yang dicari tidak ikut dicatat. |
 | 16 | **Penanganan koneksi putus** | Indikator online/offline, dan pesan yang jelas saat server tidak terjangkau. Mode offline penuh tidak disarankan karena stok dan nomor nota dikelola server. |
 | 17 | **Konfigurasi server dari aplikasi** | `BaseUrl` hanya ada di `appsettings.json`. Sediakan isian di Pengaturan atau di layar masuk, dengan uji koneksi ke `/health`. |
 | 18 | **Paket rilis** | Publish profile self-contained `win-x86`/`win-x64` untuk Windows 7 SP1, installer (Inno Setup/MSIX), versi aplikasi tampil di Pengaturan. |
@@ -72,7 +72,7 @@ Disusun 24 Desember 2026 dari perbandingan kode di branch `kasir-diskon-bon-stok
 
 1. ~~**Sprint 1:** #1 cetak ulang, #2 diskon nota, #3 plafon kredit, #10 shortcut, #14 test untuk perhitungan nota.~~ Selesai, ditambah invoice PDF.
 2. ~~**Sprint 2:** #4 pelunasan BON, #5 filter Riwayat, #6 parkir nota.~~ Selesai, ditambah kuitansi pelunasan.
-3. **Sprint 3:** #7 presensi, #8 rekap shift, #9 ganti password, #15 logging, #17 konfigurasi server.
+3. **Sprint 3:** #7 presensi, #8 rekap shift, #9 ganti password, ~~#15 logging~~ (selesai), #17 konfigurasi server.
 4. **Rilis:** #18 paket rilis, #19 CI, #20 README. Diskusikan #11–#13 dengan tim backend secara paralel.
 
 ## Di luar cakupan aplikasi kasir

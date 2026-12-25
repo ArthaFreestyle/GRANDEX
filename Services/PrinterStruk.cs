@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Threading;
+using Microsoft.Extensions.Logging;
 
 namespace GRANDEX.Services;
 
@@ -25,7 +26,7 @@ public interface IPrinterStruk
 public class PrinterException(string pesan, Exception? sebab = null) : Exception(pesan, sebab);
 
 /// <summary>Mencetak lewat driver Windows, jadi printer apa pun yang terpasang bisa dipakai.</summary>
-public class PrinterWindows : IPrinterStruk
+public class PrinterWindows(ILogger<PrinterWindows> log) : IPrinterStruk
 {
     public Task<IReadOnlyList<string>> DaftarAsync() => JalankanAsync<IReadOnlyList<string>>(() =>
     {
@@ -46,7 +47,7 @@ public class PrinterWindows : IPrinterStruk
         CetakAsync(printer, "Kuitansi " + kuitansi.Nomor,
             (halaman, cetak) => DokumenStruk.BuatKuitansi(kuitansi, kertas, halaman, cetak));
 
-    private static Task CetakAsync(string printer, string judul, Func<Size, Rect, FlowDocument> susun) => JalankanAsync(() =>
+    private Task CetakAsync(string printer, string judul, Func<Size, Rect, FlowDocument> susun) => JalankanAsync(() =>
     {
         using var server = new LocalPrintServer();
         var (dialog, halaman, cetak) = Buka(server, printer);
@@ -70,7 +71,7 @@ public class PrinterWindows : IPrinterStruk
         server.GetPrintQueues([EnumeratedPrintQueueTypes.Local, EnumeratedPrintQueueTypes.Connections]);
 
     /// <summary>Driver printer bisa lambat, jadi dijalankan di thread STA sendiri supaya layar kasir tidak macet.</summary>
-    private static Task<T> JalankanAsync<T>(Func<T> aksi)
+    private Task<T> JalankanAsync<T>(Func<T> aksi)
     {
         var hasil = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -81,10 +82,12 @@ public class PrinterWindows : IPrinterStruk
             }
             catch (PrinterException e)
             {
+                log.LogWarning("{Pesan}", e.Message);
                 hasil.SetException(e);
             }
             catch (Exception e) // Driver pihak ketiga bisa melempar galat jenis apa pun.
             {
+                log.LogError(e, "Driver printer gagal");
                 hasil.SetException(new PrinterException("Printer tidak merespons. Periksa kabel, kertas, dan dayanya.", e));
             }
             finally
