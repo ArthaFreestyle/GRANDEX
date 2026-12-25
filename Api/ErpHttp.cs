@@ -6,13 +6,14 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using GRANDEX.Models;
+using GRANDEX.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GRANDEX.Api;
 
 /// <summary>Satu pintu ke backend: JSON snake_case, buka amplop, dan ubah kegagalan jadi ApiException.</summary>
-public class ErpHttp(IHttpClientFactory factory, ILogger<ErpHttp>? log = null)
+public class ErpHttp(IHttpClientFactory factory, ILogger<ErpHttp>? log = null, StatusKoneksi? koneksi = null)
 {
     private readonly ILogger _log = log ?? NullLogger<ErpHttp>.Instance;
 
@@ -35,10 +36,12 @@ public class ErpHttp(IHttpClientFactory factory, ILogger<ErpHttp>? log = null)
         if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+        var mulai = DateTimeOffset.UtcNow;
         var lama = Stopwatch.StartNew();
         try
         {
             using var response = await factory.CreateClient(klien).SendAsync(request, ct);
+            koneksi?.Dijawab(response.StatusCode);
             if (!response.IsSuccessStatusCode)
             {
                 var pesan = await BacaGalatAsync(response, ct);
@@ -54,6 +57,7 @@ public class ErpHttp(IHttpClientFactory factory, ILogger<ErpHttp>? log = null)
         catch (Exception e) when (e is HttpRequestException ||
                                   (e is OperationCanceledException && !ct.IsCancellationRequested))
         {
+            koneksi?.TidakDijawab(mulai);
             _log.LogError(e, "{Metode} {Path} tidak mendapat jawaban setelah {Lama} ms",
                 metode, UntukLog(path), lama.ElapsedMilliseconds);
             throw new ApiException("Tidak bisa terhubung ke server. Periksa jaringan, lalu coba lagi.", sebab: e);

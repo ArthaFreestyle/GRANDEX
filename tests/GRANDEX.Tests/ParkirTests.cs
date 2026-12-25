@@ -101,6 +101,8 @@ public class TahanNotaTests : IDisposable
     private readonly string _pengaturan = Path.Combine(Path.GetTempPath(), $"grandex-test-{Guid.NewGuid():N}.json");
     private readonly ServerPalsu _server = new();
 
+    private StatusKoneksi _koneksi = null!;
+
     /// <summary>Katalog di server; harga dan barangnya bisa diubah di tengah test.</summary>
     private object[] _katalog = [Barang(1, "Kopi", "10000", 20), Barang(2, "Gula", "5000", 20)];
 
@@ -117,7 +119,8 @@ public class TahanNotaTests : IDisposable
         _server.Jawab = (_, path) => path.StartsWith("/api/v1/pos/product")
             ? ServerPalsu.Json(_katalog)
             : ServerPalsu.Galat(HttpStatusCode.BadRequest, "Stok tidak cukup");
-        var http = new ErpHttp(_server);
+        _koneksi = new StatusKoneksi(_server);
+        var http = new ErpHttp(_server, koneksi: _koneksi);
         var sesi = new SesiKasir(new AuthApi(http), new SimpananMemori()) { Ruang = new Ruang(4, "G1", "Gudang", "Toko") };
         var pengaturan = new PengaturanKasir(_pengaturan);
         pengaturan.Simpan(new PilihanKasir(PungutPpn: false));
@@ -127,7 +130,7 @@ public class TahanNotaTests : IDisposable
             new RiwayatViewModel(new RiwayatApi(http), sesi, pengaturan, printer, invoice),
             new PengaturanViewModel(pengaturan, printer),
             new PelunasanViewModel(pelanggan, new PenerimaanApi(http), sesi, pengaturan, printer),
-            new ParkirViewModel(simpanan ?? new ParkirMemori(), sesi));
+            new ParkirViewModel(simpanan ?? new ParkirMemori(), sesi), _koneksi);
         if (muat) await kasir.MuatCommand.ExecuteAsync(null);
         return kasir;
     }

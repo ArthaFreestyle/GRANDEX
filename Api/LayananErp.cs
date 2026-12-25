@@ -17,6 +17,7 @@ public static class LayananErp
         services.AddHttpClient(ErpHttp.Auth, Atur);
         services.AddHttpClient(ErpHttp.Sesi, Atur).AddHttpMessageHandler<AuthHandler>();
 
+        services.AddSingleton<StatusKoneksi>();
         services.AddSingleton<ErpHttp>();
         services.AddSingleton<AuthApi>();
         services.AddSingleton<SesiKasir>();
