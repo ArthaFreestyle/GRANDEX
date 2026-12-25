@@ -18,7 +18,10 @@
         <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                 <TextBlock Style="{StaticResource Teks.Angka}" FontSize="22" LineHeight="28" Text="Pengaturan" />
-                <TextBlock Style="{StaticResource Teks.Caption}" Margin="0,2,0,0" Text="Berlaku untuk komputer kasir ini." />
+                <DockPanel Margin="0,2,0,0">
+                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Teks.Caption}" Text="{Binding Versi, Mode=OneTime}" />
+                    <TextBlock Style="{StaticResource Teks.Caption}" Text="Berlaku untuk komputer kasir ini." />
+                </DockPanel>
             </StackPanel>
 
             <Grid DockPanel.Dock="Bottom" Margin="0,20,0,0">

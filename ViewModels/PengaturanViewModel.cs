@@ -10,6 +10,9 @@ public partial class PengaturanViewModel(PengaturanKasir pengaturan, IPrinterStr
 {
     public event Action? Disimpan;
 
+    /// <summary>Ditanyakan saat kasir melapor masalah.</summary>
+    public string Versi { get; } = "Versi " + typeof(PengaturanViewModel).Assembly.GetName().Version!.ToString(3);
+
     [ObservableProperty]
     private bool _terbuka;
 
