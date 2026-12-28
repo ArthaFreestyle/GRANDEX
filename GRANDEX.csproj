@@ -2,15 +2,12 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net6.0-windows</TargetFramework>
-    <!-- .NET 6 dipakai agar bisa jalan di Windows 7 SP1 / 8.1. Bahasa C# tetap versi terbaru. -->
-    <LangVersion>latest</LangVersion>
-    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <TargetFramework>net11.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <!-- Naikkan di setiap rilis; dipakai installer dan ditampilkan di Pengaturan. -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <ApplicationIcon>Assets\Logo\grand.ico</ApplicationIcon>
     <!-- Terjemahan pesan galat WPF ke belasan bahasa tidak dipakai. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -18,10 +15,8 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
-    <!-- DPAPI untuk mengenkripsi sesi tersimpan; paket resmi Microsoft, berjalan di Windows 7 SP1. -->
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

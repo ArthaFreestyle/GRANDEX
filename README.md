@@ -15,7 +15,7 @@ Urusan selain kasir (presensi, laporan, pembelian, stok opname, dan sebagainya) 
 
 Yang perlu disiapkan:
 
-- Windows 7 SP1 ke atas, 32-bit atau 64-bit. .NET tidak perlu dipasang.
+- Windows 11. .NET tidak perlu dipasang.
 - Akun administrator Windows untuk menjalankan installer.
 - Alamat server, misalnya `http://192.168.1.10:3000`.
 - Akun GRAND-ERP dengan wewenang `CASHIER`. Akun lain ditolak.
@@ -31,21 +31,8 @@ Untuk memperbarui, jalankan installer versi baru. Alamat server dan pengaturan y
 Pemasangan tanpa layar, dari Command Prompt administrator:
 
 ```
-GRANDEX-1.0.0-setup.exe /VERYSILENT /SERVER=http://192.168.1.10:3000
+GRANDEX-1.1.0-setup.exe /VERYSILENT /SERVER=http://192.168.1.10:3000
 ```
-
-### Windows 7 dan 8.1
-
-Dua komponen ini harus ada; installer memberi tahu kalau belum:
-
-| Windows | Yang diperlukan |
-|---------|-----------------|
-| 7 SP1 | KB3063858 ([64-bit](https://www.microsoft.com/download/details.aspx?id=47442), [32-bit](https://www.microsoft.com/download/details.aspx?id=47409)) dan Visual C++ 2015-2019 ([64-bit](https://aka.ms/vs/16/release/vc_redist.x64.exe), [32-bit](https://aka.ms/vs/16/release/vc_redist.x86.exe)) |
-| 8.1 | Visual C++ 2015-2019 |
-
-Kalau alamat servernya `https://`, Windows 7 juga perlu TLS 1.2 yang sudah diaktifkan.
-
-> GRANDEX belum dicoba di Windows 7 atau 8.1 sungguhan. Coba di satu komputer dulu sebelum dipasang di banyak toko.
 
 ### Mengganti alamat server
 
@@ -89,7 +76,7 @@ Melepas GRANDEX dari Windows tidak menghapus berkas-berkas ini.
 
 ## Mengembangkan
 
-Perlu Windows, .NET SDK 11, dan .NET 6 Desktop Runtime. Kodenya memakai C# terbaru, tetapi aplikasinya berjalan di .NET 6 supaya tetap bisa dipakai di Windows 7.
+Perlu Windows 11 dan .NET SDK 11.
 
 ```
 dotnet run

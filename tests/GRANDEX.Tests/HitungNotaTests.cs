@@ -57,9 +57,15 @@ public class HitungNotaTests
         Assert.Equal(116, HitungNota.Hitung(1_050, 0, 11).Ppn);
     }
 
+    // Bukan InlineData: atribut hanya bisa memuat double, dan 1.050,4 tidak persis lagi setelah jadi decimal.
+    public static TheoryData<decimal, decimal> HargaPecahan => new()
+    {
+        { 1_050.5m, 0.5m }, // total dibulatkan ke rupiah utuh
+        { 1_050.4m, -0.4m },
+    };
+
     [Theory]
-    [InlineData(1_050.5, 0.5)] // harga pecahan: total dibulatkan ke rupiah utuh
-    [InlineData(1_050.4, -0.4)]
+    [MemberData(nameof(HargaPecahan))]
     public void PembulatanMenutupSelisihKeRupiahUtuh(decimal subtotal, decimal pembulatan)
     {
         var r = HitungNota.Hitung(subtotal, 0, null);

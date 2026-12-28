@@ -78,7 +78,7 @@ public class InvoicePdfWindows(ILogger<InvoicePdfWindows> log) : IInvoicePdf
 }
 
 /// <summary>
-/// Menyusun invoice A4 sebagai PDF 1.4 tanpa pustaka luar, jadi tetap jalan di Windows 7.
+/// Menyusun invoice A4 sebagai PDF 1.4 tanpa pustaka luar.
 /// Hurufnya Helvetica bawaan setiap pembaca PDF, dengan pengodean WinAnsi; huruf di luar
 /// Latin tampil sebagai "?".
 /// </summary>

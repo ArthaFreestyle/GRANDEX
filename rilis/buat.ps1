@@ -27,12 +27,11 @@ $versi = (dotnet msbuild $proyek -getProperty:Version | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $versi -notmatch '^\d+\.\d+\.\d+$') { throw "Versi di GRANDEX.csproj tidak terbaca: '$versi'" }
 
 # Self-contained: komputer kasir tidak perlu memasang .NET.
-foreach ($rid in 'win-x64', 'win-x86') {
-    $tujuan = Join-Path $isi $rid
-    if (Test-Path $tujuan) { Remove-Item $tujuan -Recurse -Force }
-    dotnet publish $proyek --configuration Release --runtime $rid --self-contained true --output $tujuan
-    if ($LASTEXITCODE -ne 0) { throw "Publish $rid gagal" }
-}
+# Hanya 64-bit, karena Windows 11 tidak punya versi 32-bit.
+$tujuan = Join-Path $isi 'win-x64'
+if (Test-Path $tujuan) { Remove-Item $tujuan -Recurse -Force }
+dotnet publish $proyek --configuration Release --runtime win-x64 --self-contained true --output $tujuan
+if ($LASTEXITCODE -ne 0) { throw 'Publish gagal' }
 
 & $Iscc /Qp "/DVersi=$versi" "/DIsi=$isi" "/DKeluaran=$keluaran" (Join-Path $PSScriptRoot 'grandex.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer gagal dibuat' }

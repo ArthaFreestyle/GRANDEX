@@ -29,10 +29,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          # 11 untuk membangun, karena kodenya memakai C# terbaru; 6 untuk menjalankan test di runtime aplikasinya.
-          dotnet-version: |
-            6.0.x
-            11.0.x
+          dotnet-version: 11.0.x
 
       # Proyek test merujuk aplikasinya, jadi keduanya ikut dibangun.
       - name: Build
