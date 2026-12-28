@@ -1,10 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- Sama dengan aplikasinya: WPF di .NET 6, karena ViewModel dan pembuat PDF memakai tipe WPF. -->
-    <TargetFramework>net6.0-windows</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- Sama dengan aplikasinya: WPF di .NET 11, karena ViewModel dan pembuat PDF memakai tipe WPF. -->
+    <TargetFramework>net11.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>

@@ -1,5 +1,5 @@
 ; Installer GRANDEX. Jangan dikompilasi langsung; pakai rilis\buat.ps1, yang menyiapkan isinya lebih dulu.
-; Satu berkas untuk Windows 32-bit dan 64-bit; yang cocok dipilih sendiri saat dipasang.
+; Untuk Windows 11 ke atas, 64-bit.
 
 #ifndef Versi
   #error Jalankan lewat rilis\buat.ps1
@@ -13,8 +13,9 @@ AppVersion={#Versi}
 AppVerName=GRANDEX {#Versi}
 AppPublisher=GRANDEX
 VersionInfoVersion={#Versi}
-; Windows 7 SP1, batas terendah .NET 6.
-MinVersion=6.1sp1
+; Windows 11 rilis pertama (21H2).
+MinVersion=10.0.22000
+ArchitecturesAllowed=x64compatible
 ; Di Program Files, supaya alamat server hanya bisa diubah administrator.
 PrivilegesRequired=admin
 DefaultDirName={autopf}\GRANDEX
@@ -35,8 +36,7 @@ Name: "id"; MessagesFile: "compiler:Default.isl,Indonesian.isl"
 
 [Files]
 ; appsettings.json ditulis di bawah dari isian alamat server, jadi pembaruan tidak menimpanya.
-Source: "{#Isi}\win-x64\*"; DestDir: "{app}"; Excludes: "appsettings.json,*.pdb"; Flags: ignoreversion recursesubdirs; Check: Is64BitInstallMode
-Source: "{#Isi}\win-x86\*"; DestDir: "{app}"; Excludes: "appsettings.json,*.pdb"; Flags: ignoreversion recursesubdirs; Check: not Is64BitInstallMode
+Source: "{#Isi}\win-x64\*"; DestDir: "{app}"; Excludes: "appsettings.json,*.pdb"; Flags: ignoreversion recursesubdirs
 
 [InstallDelete]
 ; Berkas milik versi lama yang sudah tidak dipakai versi baru.
@@ -55,31 +55,6 @@ Type: files; Name: "{app}\appsettings.json"
 [Code]
 var
   HalamanServer: TInputQueryWizardPage;
-
-function GetModuleHandle(Nama: String): THandle; external 'GetModuleHandleW@kernel32.dll stdcall';
-function GetProcAddress(Modul: THandle; Nama: AnsiString): Longword; external 'GetProcAddress@kernel32.dll stdcall';
-
-{ ---------- Prasyarat Windows 7 dan 8.1 ---------- }
-
-function InitializeSetup: Boolean;
-var
-  Kurang: String;
-begin
-  Kurang := '';
-  { KB3063858 menambahkan fungsi ini ke Windows 7; Windows yang lebih baru sudah punya. }
-  if GetProcAddress(GetModuleHandle('kernel32.dll'), 'SetDefaultDllDirectories') = 0 then
-    Kurang := Kurang + #13#10 + '- Pembaruan Windows KB3063858';
-  { Bawaan sejak Windows 10; di bawahnya dipasang oleh Visual C++ Redistributable. }
-  if not FileExists(ExpandConstant('{sys}\ucrtbase.dll')) then
-    Kurang := Kurang + #13#10 + '- Microsoft Visual C++ 2015-2019 Redistributable';
-
-  Result := True;
-  if Kurang <> '' then
-    Result := SuppressibleMsgBox(
-      'Komputer ini belum punya:' + #13#10 + Kurang + #13#10#13#10 +
-      'Tanpa itu GRANDEX tidak bisa dibuka. Tetap pasang sekarang?',
-      mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDYES) = IDYES;
-end;
 
 { ---------- Alamat server ---------- }
 
